@@ -11,8 +11,8 @@ const sections = [
     bg: "bg-blue-50",
     border: "border-blue-200",
     content: `CONAN collects the following information when you use it:
-• Symptom inputs (YES/NO answers to 13 risk factors)
-• Optional personal information (age, sex)
+• Clinical inputs (sliders for 23 risk factors)
+• Optional patient's personal information (age, sex)
 • Uploaded chest X-ray images (processed locally)
 • Assessment results and risk predictions
 • App settings and preferences

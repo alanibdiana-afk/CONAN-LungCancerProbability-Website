@@ -48,14 +48,14 @@ export default function PrivacyModal() {
             <p className="text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3">
               ⚠️ CONAN is a screening and awareness tool only. Results are NOT a medical
               diagnosis and should NOT replace professional medical advice, diagnosis, or
-              treatment. Always consult a qualified healthcare professional.
+              treatment. 
             </p>
           </div>
           <div>
             <h3 className="font-semibold text-slate-800 mb-1">Your Rights</h3>
             <p>
-              You have the right to access, modify, and delete your data at any time. You may
-              withdraw consent by clearing your data in Settings. This app does not sell or share
+              You have the right to access, modify, and delete patient data at any time. You may
+              withdraw consent by clearing the data in Settings. This app does not sell or share
               personal information with third parties.
             </p>
           </div>

@@ -20,7 +20,7 @@ const options = [
     title: "Clinical Data Risk Assessment",
     subtitle: "Option 1",
     description:
-      "Answer questions about your symptoms and health history. Our model analyzes 23 key risk factors to estimate your lung cancer risk level.",
+      "Enter the patient’s symptoms, health history, and other relevant clinical information. CONAN analyzes 23 key risk factors to generate an estimated lung cancer risk level for professional review and clinical decision support.",
     bg: "bg-blue-50",
     border: "border-blue-200",
     iconBg: "bg-blue-600",
@@ -32,7 +32,7 @@ const options = [
     title: "Chest X-Ray Analysis",
     subtitle: "Option 2",
     description:
-      "Upload a chest X-ray image for risk analysis. Our imaging model preprocesses and evaluates the scan for potential abnormalities.",
+      "Upload the patient’s chest X-ray for imaging-based risk analysis. CONAN preprocesses and evaluates the image for relevant radiographic patterns and generates an estimated imaging risk level to support professional review and clinical decision-making.",
     bg: "bg-purple-50",
     border: "border-purple-200",
     iconBg: "bg-purple-600",
@@ -44,7 +44,7 @@ const options = [
     title: "Combined Assessment",
     subtitle: "Option 3",
     description:
-      "Combine clinical data with chest X-ray imaging for a more comprehensive integrated risk analysis and prediction.",
+      "Combine the patient’s clinical information with chest X-ray findings to generate an integrated lung cancer risk estimate, providing additional information for professional assessment and clinical decision-making.",
     bg: "bg-teal-50",
     border: "border-teal-200",
     iconBg: "bg-teal-600",
@@ -102,9 +102,9 @@ export default function HomeContent() {
 
             {/* Supporting description */}
             <p className="mt-4 max-w-xl text-sm font-medium leading-relaxed text-blue-50 drop-shadow-[0_1px_4px_rgba(0,0,0,0.35)]">
-              CONAN evaluates clinical information and chest X-ray images to
-              provide screening risk estimates that can help users better
-              understand their results.
+              CONAN evaluates clinical information and chest X-ray images to 
+              generate lung cancer screening risk estimates that provide additional 
+              information for professional assessment and clinical decision support.
             </p>
 
             {/* Data note */}
@@ -115,8 +115,10 @@ export default function HomeContent() {
               </span>
 
               <p className="text-xs font-medium leading-relaxed text-white">
-                Predictions are based on publicly available anonymized lung
-                cancer patient datasets and validated machine learning models.
+                CONAN’s risk estimates are based on publicly available, 
+                anonymized lung cancer patient datasets and evaluated machine learning models, 
+                providing additional information for professional screening and 
+                clinical decision support.
               </p>
 
             </div>
@@ -270,10 +272,9 @@ export default function HomeContent() {
 
         <p className="text-sm text-amber-800">
           <strong>Medical Disclaimer:</strong>{" "}
-          CONAN is a screening and awareness tool only. Results are{" "}
-          <strong>NOT a medical diagnosis</strong> and should not replace
-          professional medical advice, diagnosis, or treatment. Always
-          consult a qualified healthcare professional.
+          CONAN provides screening and risk assessment support for healthcare professionals. Results are{" "}
+          <strong>NOT a medical diagnosis</strong> and should be interpreted alongside relevant 
+          clinical information and professional medical judgment.
         </p>
 
       </div>
@@ -285,7 +286,7 @@ export default function HomeContent() {
       <div>
 
         <h2 className="mb-4 text-lg font-bold text-slate-800">
-          Choose Your Assessment Path
+          Choose Assessment Path
         </h2>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -406,7 +407,7 @@ export default function HomeContent() {
             </p>
 
             <p className="text-xs text-slate-500">
-              Your data rights
+              Patient data rights
             </p>
           </div>
 

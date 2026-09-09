@@ -48,7 +48,7 @@ export default function Header() {
       </div>
 
       <div className="hidden sm:block text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full font-medium">
-        ⚕️ Screening Tool Only – Not a Diagnosis
+        ⚕️ Lung Cancer Risk Screening and Decision Support – Not a Diagnosis
       </div>
     </header>
   );

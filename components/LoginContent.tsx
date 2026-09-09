@@ -86,7 +86,7 @@ export default function LoginContent() {
         <ul className="text-xs text-blue-700 space-y-0.5">
           <li>• Save assessment results for future reference</li>
           <li>• Track risk trends over time in the dashboard</li>
-          <li>• Access your history from any device</li>
+          <li>• Access history from any device</li>
         </ul>
       </div>
 

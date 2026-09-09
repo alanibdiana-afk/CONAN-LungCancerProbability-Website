@@ -304,7 +304,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Gender",
     label: "Sex",
     description:
-      "Select your sex assigned on your birth certificate.",
+      "Select sex assigned on birth certificate.",
     min: 1,
     max: 2,
     category: "Personal Information",
@@ -313,7 +313,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Air Pollution",
     label: "Air Pollution Exposure",
     description:
-      "How much you are exposed to polluted air, such as traffic fumes, smoke, or heavily polluted areas.",
+      "How much the patient is exposed to polluted air, such as traffic fumes, smoke, or heavily polluted areas.",
     min: 1,
     max: 8,
     category: "Environmental & Genetic Factors",
@@ -322,7 +322,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Alcohol use",
     label: "Alcohol Consumption",
     description:
-      "How frequently or heavily you consume alcoholic drinks.",
+      "How frequently or heavily the patient consumes alcoholic drinks.",
     min: 1,
     max: 8,
     category: "Environmental & Genetic Factors",
@@ -331,7 +331,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Dust Allergy",
     label: "Dust Allergy",
     description:
-      "How strongly you experience allergy symptoms when exposed to dust.",
+      "How strongly the patient experiences allergy symptoms when exposed to dust.",
     min: 1,
     max: 8,
     category: "Environmental & Genetic Factors",
@@ -340,7 +340,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "OccuPational Hazards",
     label: "Occupational Hazards",
     description:
-      "How much your work exposes you to dust, chemicals, smoke, asbestos, or other potentially harmful substances.",
+      "How much the patient's work exposes them to dust, chemicals, smoke, asbestos, or other potentially harmful substances.",
     min: 1,
     max: 8,
     category: "Environmental & Genetic Factors",
@@ -349,7 +349,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Genetic Risk",
     label: "Family/Genetic History",
     description:
-      "Whether you may have an inherited or family-related tendency toward lung disease.",
+      "Whether the patient may have an inherited or family-related tendency toward lung disease.",
     min: 1,
     max: 7,
     category: "Environmental & Genetic Factors",
@@ -367,7 +367,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Balanced Diet",
     label: "Balanced Diet",
     description:
-      "How consistently your diet includes a variety of nutritious foods such as vegetables, fruits, protein, and whole grains.",
+      "How consistently the patient's diet includes a variety of nutritious foods such as vegetables, fruits, protein, and whole grains.",
     min: 1,
     max: 7,
     category: "Lifestyle & Body Factors",
@@ -385,7 +385,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Smoking",
     label: "Smoking History",
     description:
-      "Your level of tobacco-smoking exposure based on the model's scoring scale.",
+      "The patient's level of tobacco-smoking exposure based on the model's scoring scale.",
     min: 1,
     max: 8,
     category: "Lifestyle & Body Factors",
@@ -394,7 +394,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Passive Smoker",
     label: "Secondhand Smoke Exposure",
     description:
-      "How much you are exposed to tobacco smoke from other people.",
+      "How much the patient is exposed to tobacco smoke from other people.",
     min: 1,
     max: 8,
     category: "Lifestyle & Body Factors",
@@ -403,7 +403,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Frequent Cold",
     label: "Frequent Colds",
     description:
-      "How often you experience colds or repeated cold-like illnesses.",
+      "How often the patient experiences colds or repeated cold-like illnesses.",
     min: 1,
     max: 7,
     category: "Lifestyle & Body Factors",
@@ -412,7 +412,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Snoring",
     label: "Snoring",
     description:
-      "How frequently or severely you snore while sleeping.",
+      "How frequently or severely the patient snores while sleeping.",
     min: 1,
     max: 7,
     category: "Lifestyle & Body Factors",
@@ -421,7 +421,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Chest Pain",
     label: "Chest Pain",
     description:
-      "How often or severely you experience pain or discomfort in your chest.",
+      "How often or severely the patient experiences pain or discomfort in their chest.",
     min: 1,
     max: 9,
     category: "Clinical Symptoms",
@@ -430,7 +430,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Coughing of Blood",
     label: "Coughing Up Blood",
     description:
-      "Whether you have noticed blood when coughing. Use the scale provided by the model.",
+      "Whether the patient has noticed blood when coughing. Use the scale provided by the model.",
     min: 1,
     max: 9,
     category: "Clinical Symptoms",
@@ -439,7 +439,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Fatigue",
     label: "Fatigue",
     description:
-      "How often or severely you experience unusual tiredness or lack of energy.",
+      "How often or severely the patient experiences unusual tiredness or lack of energy.",
     min: 1,
     max: 9,
     category: "Clinical Symptoms",
@@ -448,7 +448,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Weight Loss",
     label: "Unexplained Weight Loss",
     description:
-      "The level of unexpected weight loss that you have experienced.",
+      "The level of unexpected weight loss that the patient has experienced.",
     min: 1,
     max: 8,
     category: "Clinical Symptoms",
@@ -457,7 +457,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Shortness of Breath",
     label: "Shortness of Breath",
     description:
-      "How often or severely you have difficulty breathing or feel breathless.",
+      "How often or severely the patient has difficulty breathing or feel breathless.",
     min: 1,
     max: 9,
     category: "Clinical Symptoms",
@@ -466,7 +466,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Wheezing",
     label: "Wheezing",
     description:
-      "How often you experience a high-pitched whistling sound when breathing.",
+      "How often the patient experiences a high-pitched whistling sound when breathing.",
     min: 1,
     max: 8,
     category: "Clinical Symptoms",
@@ -475,7 +475,7 @@ const FIELD_CONFIG: FieldConfig[] = [
     feature: "Swallowing Difficulty",
     label: "Difficulty Swallowing",
     description:
-      "How much difficulty you experience when swallowing food or liquids.",
+      "How much difficulty the patient experiences when swallowing food or liquids.",
     min: 1,
     max: 8,
     category: "Clinical Symptoms",

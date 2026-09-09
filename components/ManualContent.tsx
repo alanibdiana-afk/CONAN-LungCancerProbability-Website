@@ -16,7 +16,7 @@ const sections = [
       { step: "1", title: "Open CONAN", desc: "Navigate to the home screen. You will see three primary assessment options." },
       { step: "2", title: "Accept Privacy Policy", desc: "On first use, review and accept the Privacy Policy to enable full functionality." },
       { step: "3", title: "Optional Sign In", desc: "Sign in with your name and email to save and track results over time. This is optional — you can use the app without an account." },
-      { step: "4", title: "Choose Assessment Type", desc: "Select one of the three pathways: Symptom Assessment, X-Ray Analysis, or Combined Assessment." },
+      { step: "4", title: "Choose Assessment Type", desc: "Select one of the three pathways: Clinical Risk Assessment, Chest X-Ray Analysis, or Combined Assessment." },
     ],
   },
   {
@@ -28,10 +28,9 @@ const sections = [
     border: "border-blue-200",
     content: [
       { step: "1", title: "Enter Personal Info (Optional)", desc: "Provide your age and sex for context. These fields are optional." },
-      { step: "2", title: "Answer Symptom Questions", desc: "For each of the 13 risk factors, select YES if you have/experience that factor, or NO if you do not. Click on the card or the YES/NO buttons." },
-      { step: "3", title: "Review Your Selections", desc: "The progress bar shows how many factors you have marked as YES. Use the Reset button to start over." },
-      { step: "4", title: "Analyze Risk", desc: "Click 'Analyze Risk' to submit. The model will calculate your risk level and confidence score." },
-      { step: "5", title: "View Results", desc: "You will be redirected to the Results page showing your risk level, factor breakdown, and recommendations." },
+      { step: "2", title: "Answer Symptom Questions", desc: "For each of the 23 risk factors, Move each slider to the value that best represents the patient’s health background or experience. The selected values correspond to the scoring system used by the CONAN clinical model and represent risk-factor scores, not direct cancer probabilities or a diagnosis."},
+      { step: "3", title: "Analyze Risk", desc: "Click 'Analyze Risk' to submit. The model will calculate your risk level and confidence score." },
+      { step: "4", title: "View Results", desc: "User will be redirected to the Results page showing patient risk level, factor breakdown, and recommendations." },
     ],
   },
   {
@@ -42,11 +41,11 @@ const sections = [
     bg: "bg-purple-50",
     border: "border-purple-200",
     content: [
-      { step: "1", title: "Prepare Your X-Ray Image", desc: "Ensure you have a chest X-ray image in JPG or PNG format. DICOM images should be converted to PNG first." },
-      { step: "2", title: "Upload the Image", desc: "Drag and drop your image onto the upload area, or click 'Browse Files' to select it from your device." },
+      { step: "1", title: "Prepare Your X-Ray Image", desc: "Ensure the patient have a chest X-ray image in JPG or PNG format. DICOM images should be converted to PNG first." },
+      { step: "2", title: "Upload the Image", desc: "Drag and drop the image onto the upload area, or click 'Browse Files' to select it from the device." },
       { step: "3", title: "Verify the Preview", desc: "Check that the correct image is displayed in the preview. Click the X button to remove and re-upload if needed." },
-      { step: "4", title: "Analyze X-Ray", desc: "Click 'Analyze X-Ray'. The system will preprocess and analyze the image (takes ~2 seconds)." },
-      { step: "5", title: "View Results", desc: "Results include imaging-specific risk factors such as lung field clarity, nodule detection, and pleural indicators." },
+      { step: "4", title: "Analyze X-Ray", desc: "Click 'Analyze X-Ray'. The system will preprocess and analyze the image (takes 20 or more seconds)." },
+      { step: "5", title: "View Results", desc: "Results include results breakdown for the analyzed X-ray image and Grad-CAM to show the region of the chestt X-ray that contributed to the prediction" },
     ],
   },
   {
@@ -57,8 +56,8 @@ const sections = [
     bg: "bg-teal-50",
     border: "border-teal-200",
     content: [
-      { step: "1", title: "Step 1 – Symptoms", desc: "Complete the symptom checklist (same 13 factors as Option 1). Click 'Continue to X-Ray Upload'." },
-      { step: "2", title: "Step 2 – X-Ray Upload", desc: "Upload your chest X-ray image. You can go back to edit symptoms if needed." },
+      { step: "1", title: "Step 1 – Clinical  Factors", desc: "Complete the symptom checklist (same 23 factors as Option 1). Click 'Continue to X-Ray Upload'." },
+      { step: "2", title: "Step 2 – X-Ray Upload", desc: "Upload patient's chest X-ray image. User can go back to edit symptoms if needed." },
       { step: "3", title: "Run Combined Analysis", desc: "Click 'Run Combined Analysis'. The model integrates both symptom and imaging data for a comprehensive result." },
       { step: "4", title: "Integrated Results", desc: "The combined result weighs both inputs equally (50/50) to produce a more comprehensive risk assessment." },
     ],

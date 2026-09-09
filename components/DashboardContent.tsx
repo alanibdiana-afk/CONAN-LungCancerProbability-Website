@@ -22,7 +22,7 @@ export default function DashboardContent() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-800">Results Dashboard</h1>
-            <p className="text-sm text-slate-500">Track your assessment history and trends</p>
+            <p className="text-sm text-slate-500">Track assessment history and trends</p>
           </div>
         </div>
         <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center">
@@ -31,7 +31,7 @@ export default function DashboardContent() {
           </div>
           <h2 className="text-lg font-bold text-slate-800 mb-2">Sign In to View Dashboard</h2>
           <p className="text-sm text-slate-500 mb-6 max-w-sm mx-auto">
-            Create an account or sign in to save your assessment results and track risk trends over time.
+            Create an account or sign in to save assessment results and track risk trends over time.
           </p>
           <div className="flex gap-3 justify-center">
             <Link href="/login" className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition-colors">
@@ -57,7 +57,7 @@ export default function DashboardContent() {
             <BarChart2 className="w-8 h-8 text-slate-400" />
           </div>
           <h2 className="text-lg font-bold text-slate-800 mb-2">No Results Yet</h2>
-          <p className="text-sm text-slate-500 mb-6">Complete an assessment to see your results and trends here.</p>
+          <p className="text-sm text-slate-500 mb-6">Complete an assessment to see patient's results and trends here.</p>
           <Link href="/" className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition-colors">
             Start Assessment
           </Link>

@@ -550,18 +550,18 @@ function factorInterpretation(
 ): string {
   if (impact === "high") {
     return (
-      "Your reported level was elevated on the CONAN input scale."
+      "Patient's reported level was elevated on the CONAN input scale."
     );
   }
 
   if (impact === "medium") {
     return (
-      "Your reported level was in an intermediate range on the CONAN input scale."
+      "Patient's reported level was in an intermediate range on the CONAN input scale."
     );
   }
 
   return (
-    "Your reported level was in a lower range on the CONAN input scale."
+    "Patient's reported level was in a lower range on the CONAN input scale."
   );
 }
 
@@ -580,17 +580,25 @@ function getRiskGuidance(
     return {
       primary:
         type === "clinical"
-          ? "Your clinical assessment falls within the low-risk category. Continue appropriate routine healthcare and discuss persistent or concerning symptoms with a healthcare professional."
+          ? "Patient's clinical assessment falls within the low-risk category. Continue appropriate routine healthcare and discuss persistent or concerning symptoms with a healthcare professional."
           : type === "imaging"
-            ? "Your imaging assessment falls within the low-risk category. This result does not completely rule out disease, so seek professional evaluation if symptoms or other concerns are present."
-            : "Your combined assessment falls within the low-risk category. Continue appropriate health monitoring and seek professional evaluation if concerning symptoms or other issues arise.",
+            ? "Patient's imaging assessment falls within the low-risk category. This result does not completely rule out disease, so seek professional evaluation if symptoms or other concerns are present."
+            : "Patient's combined assessment falls within the low-risk category. Continue appropriate health monitoring and seek professional evaluation if concerning symptoms or other issues arise.",
 
       steps: [
-        "Continue routine health monitoring and preventive care.",
+        "Continue routine clinical monitoring and preventive care based on the patient’s overall health status and risk profile.",
 
-        "Discuss persistent, worsening, or concerning respiratory symptoms with a healthcare professional.",
+        "Review the patient’s relevant clinical history, symptoms, and risk factors during routine follow-up and reassess when there are meaningful changes in the patient’s condition.",
 
-        "Continue reducing avoidable tobacco smoke and environmental exposure when relevant.",
+        "Monitor for persistent, worsening, or newly concerning respiratory symptoms and determine whether further clinical evaluation is warranted based on the patient’s presentation.",
+
+        "Continue addressing modifiable risk factors, including tobacco smoke exposure, passive smoking, and relevant environmental or occupational exposures, when applicable.",
+
+        "Reassess the patient’s lung cancer risk when significant changes in symptoms, medical history, lifestyle factors, or other relevant risk factors occur.",
+
+        "Consider the CONAN risk estimate as additional information during routine clinical assessment and integrate it with the patient’s complete clinical information and professional medical judgment.",
+
+        "No immediate escalation should be inferred from the low-risk classification alone; determine appropriate follow-up based on the patient’s overall clinical and radiographic context."
       ],
     };
   }
@@ -599,17 +607,25 @@ function getRiskGuidance(
     return {
       primary:
         type === "clinical"
-          ? "Your clinical assessment falls within the moderate-risk category. Arrange a clinical consultation to review your reported symptoms, health history, and risk factors."
+          ? "Patient's clinical assessment falls within the moderate-risk category. Arrange a clinical consultation to review your reported symptoms, health history, and risk factors."
           : type === "imaging"
-            ? "Your imaging assessment falls within the moderate-risk category. Discuss the original chest X-ray and this screening result with a qualified healthcare professional or radiologist."
-            : "Your combined assessment falls within the moderate-risk category. Arrange a clinical review of the combined findings so they can be interpreted in context.",
+            ? "Patient's imaging assessment falls within the moderate-risk category. Discuss the original chest X-ray and this screening result with a qualified healthcare professional or radiologist."
+            : "Patient's combined assessment falls within the moderate-risk category. Arrange a clinical review of the combined findings so they can be interpreted in context.",
 
       steps: [
-        "Arrange a healthcare professional consultation for review.",
+         "Review the patient’s relevant clinical information, including medical history, symptoms, risk factors, and other available clinical findings.",
 
-        "Review the relevant clinical information and, when applicable, the original chest X-ray.",
+        "Review the original chest X-ray and consider the radiographic findings alongside the CONAN imaging-based risk estimate, when applicable.",
 
-        "Additional imaging or testing should be determined from the complete clinical and radiographic picture.",
+        "Assess whether the patient’s current symptoms, risk factors, and clinical or radiographic findings warrant closer monitoring or further clinical evaluation.",
+
+        "Consider additional imaging, diagnostic testing, or specialist evaluation when clinically indicated based on the patient’s complete clinical and radiographic picture.",
+
+        "Address relevant modifiable risk factors, including tobacco smoke exposure and occupational or environmental exposures, as appropriate to the patient’s clinical assessment.",
+
+        "Determine an appropriate follow-up plan based on the patient’s overall risk profile, clinical findings, and professional medical judgment.",
+
+        "Use the CONAN moderate-risk estimate as additional decision-support information and do not interpret the risk classification as a definitive diagnosis or as the sole basis for clinical decisions."
       ],
     };
   }
@@ -617,19 +633,27 @@ function getRiskGuidance(
   return {
     primary:
       type === "clinical"
-        ? "Your clinical assessment falls within the high-risk category. Arrange timely consultation with a qualified healthcare professional for further assessment."
+        ? "Patient's clinical assessment falls within the high-risk category. Arrange timely consultation with a qualified healthcare professional for further assessment."
         : type === "imaging"
-          ? "Your imaging assessment falls within the high-risk category. Arrange timely professional review of the original chest X-ray and discuss whether additional evaluation is appropriate."
-          : "Your combined assessment falls within the high-risk category. Arrange timely clinical and radiologic review of the combined findings.",
+          ? "Patient's imaging assessment falls within the high-risk category. Arrange timely professional review of the original chest X-ray and discuss whether additional evaluation is appropriate."
+          : "Patient's combined assessment falls within the high-risk category. Arrange timely clinical and radiologic review of the combined findings.",
 
     steps: [
-      "Arrange timely evaluation by a qualified healthcare professional.",
+       "Conduct a timely clinical review of the patient’s relevant medical history, symptoms, risk factors, and available clinical findings.",
 
-      "Have the original chest X-ray professionally reviewed when imaging is part of the assessment.",
+        "Review the original chest X-ray and correlate the radiographic findings with the CONAN imaging-based risk estimate, when imaging is part of the assessment.",
 
-      "Additional imaging such as diagnostic CT may be considered when clinically indicated.",
+        "Assess whether the patient’s clinical presentation and radiographic findings warrant additional diagnostic evaluation or closer clinical follow-up.",
 
-      "Further diagnostic procedures should be determined by the treating clinician based on the actual findings.",
+        "Consider additional imaging, such as diagnostic chest CT, when clinically indicated based on the patient’s presentation and initial findings.",
+
+        "Determine the appropriate diagnostic procedures or specialist referral based on the complete clinical and radiographic picture and established clinical practice.",
+
+        "Evaluate relevant modifiable risk factors, including tobacco smoke exposure and occupational or environmental exposures, and consider appropriate risk-reduction interventions when applicable.",
+
+        "Use the CONAN high-risk estimate as additional decision-support information and integrate it with the patient’s complete clinical information, imaging findings, and professional medical judgment.",
+
+        "Do not interpret the high-risk classification as a definitive diagnosis or use the CONAN output as the sole basis for diagnostic or treatment decisions."
     ],
   };
 }
@@ -1760,7 +1784,7 @@ export default function ResultsContent() {
       <div className="bg-white border border-slate-200 rounded-2xl p-5">
 
         <h2 className="text-base font-bold text-slate-800 mb-4">
-          Actionable Insights & Recommendations
+          Actionable Insights & Recommendations for the Patient
         </h2>
 
         <div className="space-y-4">
@@ -1829,11 +1853,9 @@ export default function ResultsContent() {
               </div>
 
               <p className="text-xs text-red-700 leading-relaxed mb-4">
-                A high CONAN result is not itself a diagnosis
-                and does not automatically prescribe an
-                invasive procedure. Appropriate follow-up
-                should be determined by a qualified healthcare
-                professional.
+                A high CONAN risk estimate is not a diagnosis and does not automatically 
+                indicate an invasive procedure. Determine appropriate follow-up based on 
+                the patient’s clinical and radiographic findings and professional medical judgment.
               </p>
 
               {(isImaging || isCombined) && (
@@ -1927,9 +1949,9 @@ export default function ResultsContent() {
             </div>
 
             <p className="text-sm text-slate-700 leading-relaxed">
-              If you smoke, discuss quitting with a
+              If the patient smokes, discuss quitting with a
               healthcare professional. Evidence-based
-              cessation support can help you stop smoking
+              cessation support can help the patient stop smoking
               and reduce health risks.
             </p>
 
@@ -1946,7 +1968,7 @@ export default function ResultsContent() {
             </div>
 
             <p className="text-sm text-slate-700 leading-relaxed">
-              Seek professional medical advice for persistent
+              Give professional medical advice for persistent
               or concerning respiratory symptoms, including
               persistent cough, coughing up blood, unexplained
               weight loss, or worsening shortness of breath.
@@ -1964,7 +1986,7 @@ export default function ResultsContent() {
       <div className="bg-white border border-slate-200 rounded-2xl p-5">
 
         <h2 className="text-base font-bold text-slate-800 mb-4">
-          Expert Guidance & Trusted Resources
+          Trusted Resources
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
