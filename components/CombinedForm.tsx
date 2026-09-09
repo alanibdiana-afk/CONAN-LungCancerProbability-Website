@@ -25,15 +25,8 @@ import { cn } from "@/lib/utils";
 // TYPES
 // ============================================================
 
-type RiskLevel =
-  | "low"
-  | "moderate"
-  | "high";
-
-type ClinicalRisk =
-  | "LOW"
-  | "MODERATE"
-  | "HIGH";
+type RiskLevel = "low" | "moderate" | "high";
+type ClinicalRisk = "LOW" | "MODERATE" | "HIGH";
 
 type ClinicalFeature =
   | "Age"
@@ -60,10 +53,7 @@ type ClinicalFeature =
   | "Clubbing of Finger Nails"
   | "Dry Cough";
 
-type ClinicalPatient = Record<
-  ClinicalFeature,
-  number
->;
+type ClinicalPatient = Record<ClinicalFeature, number>;
 
 type ClinicalRiskResult = {
   success: boolean;
@@ -101,42 +91,26 @@ type ImagingApiResponse = {
     heatmap?: string;
     interpretation?: string;
     warning?: string;
+    attention_region?: unknown;
   };
 };
-
-// ============================================================
-// UPDATED FUSION RESPONSE
-// ============================================================
 
 type FusionResponse = {
   success?: boolean;
   model?: string;
-
   clinicalProbability?: number;
-
   imagingProbability?: number;
-
   combinedProbability?: number;
-
   combinedProbabilityPercent?: number;
-
   imagingRiskLevel?: RiskLevel;
-
   riskLevel?: RiskLevel;
-
   weights?: {
     clinical?: number;
     imaging?: number;
   };
-
   validationStatus?: string;
-
   error?: string;
 };
-
-// ============================================================
-// FIELD CONFIGURATION
-// ============================================================
 
 type FieldConfig = {
   feature: ClinicalFeature;
@@ -147,22 +121,185 @@ type FieldConfig = {
   category: string;
 };
 
-const FIELD_CONFIG: FieldConfig[] = [
-  // ----------------------------------------------------------
-  // PERSONAL
-  // ----------------------------------------------------------
+// ============================================================
+// INDEXEDDB GRAD-CAM STORAGE
+// ============================================================
 
+const CONAN_DB_NAME = "conan-storage";
+const CONAN_DB_VERSION = 2;
+const CONAN_STORE_NAME = "imaging-results";
+const CONAN_GRADCAM_KEY = "latest-gradcam";
+
+function openConanDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === "undefined") {
+      reject(
+        new Error(
+          "IndexedDB is only available in the browser.",
+        ),
+      );
+      return;
+    }
+
+    const request = indexedDB.open(
+      CONAN_DB_NAME,
+      CONAN_DB_VERSION,
+    );
+
+    request.onupgradeneeded = () => {
+      const db = request.result;
+
+      if (
+        !db.objectStoreNames.contains(
+          CONAN_STORE_NAME,
+        )
+      ) {
+        db.createObjectStore(
+          CONAN_STORE_NAME,
+        );
+      }
+    };
+
+    request.onsuccess = () => {
+      resolve(request.result);
+    };
+
+    request.onerror = () => {
+      reject(
+        request.error ||
+          new Error(
+            "Unable to open CONAN IndexedDB.",
+          ),
+      );
+    };
+
+    request.onblocked = () => {
+      reject(
+        new Error(
+          "CONAN IndexedDB is blocked by another open database connection.",
+        ),
+      );
+    };
+  });
+}
+
+async function saveGradCam(
+  heatmap: string | null,
+): Promise<void> {
+  if (!heatmap) {
+    return;
+  }
+
+  const db =
+    await openConanDatabase();
+
+  return new Promise(
+    (resolve, reject) => {
+      const transaction =
+        db.transaction(
+          CONAN_STORE_NAME,
+          "readwrite",
+        );
+
+      const store =
+        transaction.objectStore(
+          CONAN_STORE_NAME,
+        );
+
+      const request =
+        store.put(
+          heatmap,
+          CONAN_GRADCAM_KEY,
+        );
+
+      request.onsuccess = () => {
+        resolve();
+      };
+
+      request.onerror = () => {
+        reject(
+          request.error ||
+            new Error(
+              "Unable to save Grad-CAM.",
+            ),
+        );
+      };
+
+      transaction.oncomplete = () => {
+        db.close();
+      };
+
+      transaction.onerror = () => {
+        reject(
+          transaction.error ||
+            new Error(
+              "Grad-CAM storage transaction failed.",
+            ),
+        );
+      };
+
+      transaction.onabort = () => {
+        reject(
+          transaction.error ||
+            new Error(
+              "Grad-CAM storage transaction was aborted.",
+            ),
+        );
+      };
+    },
+  );
+}
+
+// ============================================================
+// CLEAR OLD SESSION STORAGE
+// ============================================================
+//
+// Older versions of CONAN may have stored the full Grad-CAM
+// base64 image inside sessionStorage. That can exceed the
+// browser's storage quota.
+//
+// Grad-CAM is now stored only in IndexedDB.
+//
+// ============================================================
+
+function clearOldSessionResults(): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const keysToClear = [
+    "conan_result",
+    "conan_clinical_result",
+    "conan_imaging_result",
+    "conan_fusion_result",
+    "conan_combined_result",
+  ];
+
+  for (const key of keysToClear) {
+    try {
+      sessionStorage.removeItem(key);
+    } catch (error) {
+      console.warn(
+        `[CONAN] Unable to clear sessionStorage key "${key}":`,
+        error,
+      );
+    }
+  }
+}
+
+// ============================================================
+// FIELD CONFIGURATION
+// ============================================================
+
+const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Age",
     label: "Age",
-    description:
-      "Your age in years.",
+    description: "Your age in years.",
     min: 14,
     max: 73,
-    category:
-      "Personal Information",
+    category: "Personal Information",
   },
-
   {
     feature: "Gender",
     label: "Sex",
@@ -170,14 +307,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "Select your sex assigned on your birth certificate.",
     min: 1,
     max: 2,
-    category:
-      "Personal Information",
+    category: "Personal Information",
   },
-
-  // ----------------------------------------------------------
-  // ENVIRONMENTAL / GENETIC
-  // ----------------------------------------------------------
-
   {
     feature: "Air Pollution",
     label: "Air Pollution Exposure",
@@ -185,10 +316,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How much you are exposed to polluted air, such as traffic fumes, smoke, or heavily polluted areas.",
     min: 1,
     max: 8,
-    category:
-      "Environmental & Genetic Factors",
+    category: "Environmental & Genetic Factors",
   },
-
   {
     feature: "Alcohol use",
     label: "Alcohol Consumption",
@@ -196,10 +325,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How frequently or heavily you consume alcoholic drinks.",
     min: 1,
     max: 8,
-    category:
-      "Environmental & Genetic Factors",
+    category: "Environmental & Genetic Factors",
   },
-
   {
     feature: "Dust Allergy",
     label: "Dust Allergy",
@@ -207,10 +334,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How strongly you experience allergy symptoms when exposed to dust.",
     min: 1,
     max: 8,
-    category:
-      "Environmental & Genetic Factors",
+    category: "Environmental & Genetic Factors",
   },
-
   {
     feature: "OccuPational Hazards",
     label: "Occupational Hazards",
@@ -218,10 +343,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How much your work exposes you to dust, chemicals, smoke, asbestos, or other potentially harmful substances.",
     min: 1,
     max: 8,
-    category:
-      "Environmental & Genetic Factors",
+    category: "Environmental & Genetic Factors",
   },
-
   {
     feature: "Genetic Risk",
     label: "Family/Genetic History",
@@ -229,10 +352,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "Whether you may have an inherited or family-related tendency toward lung disease.",
     min: 1,
     max: 7,
-    category:
-      "Environmental & Genetic Factors",
+    category: "Environmental & Genetic Factors",
   },
-
   {
     feature: "chronic Lung Disease",
     label: "Chronic Lung Disease",
@@ -240,14 +361,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "The level of long-term lung problems or disease you have experienced.",
     min: 1,
     max: 7,
-    category:
-      "Environmental & Genetic Factors",
+    category: "Environmental & Genetic Factors",
   },
-
-  // ----------------------------------------------------------
-  // LIFESTYLE
-  // ----------------------------------------------------------
-
   {
     feature: "Balanced Diet",
     label: "Balanced Diet",
@@ -255,10 +370,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How consistently your diet includes a variety of nutritious foods such as vegetables, fruits, protein, and whole grains.",
     min: 1,
     max: 7,
-    category:
-      "Lifestyle & Body Factors",
+    category: "Lifestyle & Body Factors",
   },
-
   {
     feature: "Obesity",
     label: "Obesity",
@@ -266,10 +379,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "The level of excess body weight represented by this model's scoring scale.",
     min: 1,
     max: 7,
-    category:
-      "Lifestyle & Body Factors",
+    category: "Lifestyle & Body Factors",
   },
-
   {
     feature: "Smoking",
     label: "Smoking History",
@@ -277,10 +388,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "Your level of tobacco-smoking exposure based on the model's scoring scale.",
     min: 1,
     max: 8,
-    category:
-      "Lifestyle & Body Factors",
+    category: "Lifestyle & Body Factors",
   },
-
   {
     feature: "Passive Smoker",
     label: "Secondhand Smoke Exposure",
@@ -288,10 +397,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How much you are exposed to tobacco smoke from other people.",
     min: 1,
     max: 8,
-    category:
-      "Lifestyle & Body Factors",
+    category: "Lifestyle & Body Factors",
   },
-
   {
     feature: "Frequent Cold",
     label: "Frequent Colds",
@@ -299,10 +406,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How often you experience colds or repeated cold-like illnesses.",
     min: 1,
     max: 7,
-    category:
-      "Lifestyle & Body Factors",
+    category: "Lifestyle & Body Factors",
   },
-
   {
     feature: "Snoring",
     label: "Snoring",
@@ -310,14 +415,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How frequently or severely you snore while sleeping.",
     min: 1,
     max: 7,
-    category:
-      "Lifestyle & Body Factors",
+    category: "Lifestyle & Body Factors",
   },
-
-  // ----------------------------------------------------------
-  // CLINICAL SYMPTOMS
-  // ----------------------------------------------------------
-
   {
     feature: "Chest Pain",
     label: "Chest Pain",
@@ -325,10 +424,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How often or severely you experience pain or discomfort in your chest.",
     min: 1,
     max: 9,
-    category:
-      "Clinical Symptoms",
+    category: "Clinical Symptoms",
   },
-
   {
     feature: "Coughing of Blood",
     label: "Coughing Up Blood",
@@ -336,10 +433,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "Whether you have noticed blood when coughing. Use the scale provided by the model.",
     min: 1,
     max: 9,
-    category:
-      "Clinical Symptoms",
+    category: "Clinical Symptoms",
   },
-
   {
     feature: "Fatigue",
     label: "Fatigue",
@@ -347,10 +442,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How often or severely you experience unusual tiredness or lack of energy.",
     min: 1,
     max: 9,
-    category:
-      "Clinical Symptoms",
+    category: "Clinical Symptoms",
   },
-
   {
     feature: "Weight Loss",
     label: "Unexplained Weight Loss",
@@ -358,10 +451,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "The level of unexpected weight loss that you have experienced.",
     min: 1,
     max: 8,
-    category:
-      "Clinical Symptoms",
+    category: "Clinical Symptoms",
   },
-
   {
     feature: "Shortness of Breath",
     label: "Shortness of Breath",
@@ -369,10 +460,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How often or severely you have difficulty breathing or feel breathless.",
     min: 1,
     max: 9,
-    category:
-      "Clinical Symptoms",
+    category: "Clinical Symptoms",
   },
-
   {
     feature: "Wheezing",
     label: "Wheezing",
@@ -380,10 +469,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How often you experience a high-pitched whistling sound when breathing.",
     min: 1,
     max: 8,
-    category:
-      "Clinical Symptoms",
+    category: "Clinical Symptoms",
   },
-
   {
     feature: "Swallowing Difficulty",
     label: "Difficulty Swallowing",
@@ -391,10 +478,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How much difficulty you experience when swallowing food or liquids.",
     min: 1,
     max: 8,
-    category:
-      "Clinical Symptoms",
+    category: "Clinical Symptoms",
   },
-
   {
     feature: "Clubbing of Finger Nails",
     label: "Fingernail Changes",
@@ -402,10 +487,8 @@ const FIELD_CONFIG: FieldConfig[] = [
       "The degree of rounded or enlarged fingertips/fingernails represented by the model's scale.",
     min: 1,
     max: 9,
-    category:
-      "Clinical Symptoms",
+    category: "Clinical Symptoms",
   },
-
   {
     feature: "Dry Cough",
     label: "Dry Cough",
@@ -413,14 +496,9 @@ const FIELD_CONFIG: FieldConfig[] = [
       "How often you experience a cough that does not produce mucus or phlegm.",
     min: 1,
     max: 7,
-    category:
-      "Clinical Symptoms",
+    category: "Clinical Symptoms",
   },
 ];
-
-// ============================================================
-// CATEGORIES
-// ============================================================
 
 const CATEGORIES = [
   "Personal Information",
@@ -430,7 +508,7 @@ const CATEGORIES = [
 ];
 
 // ============================================================
-// DEFAULT CLINICAL VALUES
+// DEFAULT VALUES
 // ============================================================
 
 const DEFAULT_VALUES: ClinicalPatient = {
@@ -478,10 +556,6 @@ function convertRiskLevel(
   }
 }
 
-// ============================================================
-// BUILD CLINICAL FACTORS
-// ============================================================
-
 function buildClinicalFactors(
   patient: ClinicalPatient,
 ): PredictionResult["factors"] {
@@ -493,50 +567,30 @@ function buildClinicalFactors(
     )
     .map(field => {
       const value =
-        patient[
-          field.feature
-        ];
+        patient[field.feature];
 
       const normalized =
-        (
-          value -
-          field.min
-        ) /
-        (
-          field.max -
-          field.min
-        );
+        (value - field.min) /
+        (field.max - field.min);
 
       let impact:
-        "low" |
-        "medium" |
-        "high";
+        | "low"
+        | "medium"
+        | "high";
 
-      if (
-        normalized >=
-        0.67
-      ) {
+      if (normalized >= 0.67) {
         impact = "high";
-      }
-      else if (
-        normalized >=
-        0.34
-      ) {
+      } else if (normalized >= 0.34) {
         impact = "medium";
-      }
-      else {
+      } else {
         impact = "low";
       }
 
       return {
-        name:
-          field.label,
-
+        name: field.label,
         impact,
-
         present:
-          normalized >=
-          0.34,
+          normalized >= 0.34,
       };
     })
     .filter(
@@ -559,10 +613,6 @@ function buildClinicalFactors(
     );
 }
 
-// ============================================================
-// API JSON HELPER
-// ============================================================
-
 async function readJson<T>(
   response: Response,
 ): Promise<T> {
@@ -573,8 +623,7 @@ async function readJson<T>(
     return JSON.parse(
       text,
     ) as T;
-  }
-  catch {
+  } catch {
     throw new Error(
       text ||
         `Request failed with HTTP ${response.status}.`,
@@ -587,81 +636,54 @@ async function readJson<T>(
 // ============================================================
 
 export default function CombinedForm() {
-
   const router =
     useRouter();
 
   const {
     saveResult,
     user,
-  } =
-    useApp();
+  } = useApp();
 
   // ==========================================================
-  // STEP
+  // STATE
   // ==========================================================
 
   const [
     step,
     setStep,
-  ] =
-    useState<1 | 2>(
-      1,
-    );
-
-  // ==========================================================
-  // CLINICAL FORM
-  // ==========================================================
+  ] = useState<1 | 2>(1);
 
   const [
     clinicalForm,
     setClinicalForm,
-  ] =
-    useState<ClinicalPatient>(
-      DEFAULT_VALUES,
-    );
-
-  // ==========================================================
-  // X-RAY
-  // ==========================================================
+  ] = useState<ClinicalPatient>(
+    DEFAULT_VALUES,
+  );
 
   const [
     file,
     setFile,
-  ] =
-    useState<File | null>(
-      null,
-    );
+  ] = useState<File | null>(null);
 
   const [
     preview,
     setPreview,
-  ] =
-    useState<string | null>(
-      null,
-    );
+  ] = useState<string | null>(null);
 
   const [
     dragging,
     setDragging,
-  ] =
-    useState(false);
-
-  // ==========================================================
-  // ANALYSIS
-  // ==========================================================
+  ] = useState(false);
 
   const [
     analyzing,
     setAnalyzing,
-  ] =
-    useState(false);
+  ] = useState(false);
 
   const [
     error,
     setError,
-  ] =
-    useState("");
+  ] = useState("");
 
   // ==========================================================
   // CLINICAL UPDATE
@@ -671,12 +693,10 @@ export default function CombinedForm() {
     feature: ClinicalFeature,
     value: number,
   ) => {
-
     setClinicalForm(
       previous => ({
         ...previous,
-        [feature]:
-          value,
+        [feature]: value,
       }),
     );
 
@@ -688,7 +708,6 @@ export default function CombinedForm() {
   // ==========================================================
 
   const handleReset = () => {
-
     setClinicalForm({
       ...DEFAULT_VALUES,
     });
@@ -700,37 +719,28 @@ export default function CombinedForm() {
   };
 
   // ==========================================================
-  // VALIDATE CLINICAL FORM
+  // VALIDATION
   // ==========================================================
 
   const validateClinical =
     (): string | null => {
-
       for (
-        const field
-        of FIELD_CONFIG
+        const field of FIELD_CONFIG
       ) {
-
         const value =
           clinicalForm[
             field.feature
           ];
 
         if (
-          !Number.isFinite(
-            value,
-          )
+          !Number.isFinite(value)
         ) {
-          return (
-            `${field.label} is required.`
-          );
+          return `${field.label} is required.`;
         }
 
         if (
-          value <
-            field.min ||
-          value >
-            field.max
+          value < field.min ||
+          value > field.max
         ) {
           return (
             `${field.label} must be between ` +
@@ -739,56 +749,43 @@ export default function CombinedForm() {
         }
 
         if (
-          !Number.isInteger(
-            value,
-          )
+          !Number.isInteger(value)
         ) {
-          return (
-            `${field.label} must be a whole number.`
-          );
+          return `${field.label} must be a whole number.`;
         }
       }
 
       if (
-        clinicalForm.Gender !==
-          1 &&
-        clinicalForm.Gender !==
-          2
+        clinicalForm.Gender !== 1 &&
+        clinicalForm.Gender !== 2
       ) {
-        return (
-          "Please select a valid sex."
-        );
+        return "Please select a valid sex.";
       }
 
       return null;
     };
 
   // ==========================================================
-  // CONTINUE TO IMAGING
+  // CONTINUE
   // ==========================================================
 
   const handleContinue = () => {
-
     setError("");
 
     const validationError =
       validateClinical();
 
-    if (
-      validationError
-    ) {
+    if (validationError) {
       setError(
         validationError,
       );
-
       return;
     }
 
     sessionStorage.setItem(
       "conan_combined_clinical",
       JSON.stringify({
-        patient:
-          clinicalForm,
+        patient: clinicalForm,
       }),
     );
 
@@ -802,7 +799,6 @@ export default function CombinedForm() {
   const handleFile = (
     selectedFile: File,
   ) => {
-
     setError("");
 
     if (
@@ -814,31 +810,25 @@ export default function CombinedForm() {
       setError(
         "Please upload a valid chest X-ray image.",
       );
-
       return;
     }
 
     if (
-      selectedFile.size <=
-      0
+      selectedFile.size <= 0
     ) {
       setError(
         "The uploaded image is empty.",
       );
-
       return;
     }
 
-    setFile(
-      selectedFile,
-    );
+    setFile(selectedFile);
 
     const reader =
       new FileReader();
 
     reader.onload =
       event => {
-
         const value =
           event.target?.result;
 
@@ -858,7 +848,6 @@ export default function CombinedForm() {
   const handleDrop = (
     event: React.DragEvent<HTMLDivElement>,
   ) => {
-
     event.preventDefault();
 
     setDragging(false);
@@ -866,9 +855,7 @@ export default function CombinedForm() {
     const droppedFile =
       event.dataTransfer.files?.[0];
 
-    if (
-      droppedFile
-    ) {
+    if (droppedFile) {
       handleFile(
         droppedFile,
       );
@@ -876,7 +863,6 @@ export default function CombinedForm() {
   };
 
   const clearFile = () => {
-
     setFile(null);
     setPreview(null);
     setError("");
@@ -888,7 +874,6 @@ export default function CombinedForm() {
 
   const handleAnalyze =
     async () => {
-
       if (
         !file ||
         analyzing
@@ -900,7 +885,6 @@ export default function CombinedForm() {
       setAnalyzing(true);
 
       try {
-
         // ====================================================
         // 1. CLINICAL MODEL
         // ====================================================
@@ -909,19 +893,15 @@ export default function CombinedForm() {
           await fetch(
             "/api/clinical-risk",
             {
-              method:
-                "POST",
-
+              method: "POST",
               headers: {
                 "Content-Type":
                   "application/json",
               },
-
               body:
                 JSON.stringify(
                   clinicalForm,
                 ),
-
               cache:
                 "no-store",
             },
@@ -934,10 +914,6 @@ export default function CombinedForm() {
             clinicalResponse,
           );
 
-        // ----------------------------------------------------
-        // HTTP VALIDATION
-        // ----------------------------------------------------
-
         if (
           !clinicalResponse.ok
         ) {
@@ -948,10 +924,6 @@ export default function CombinedForm() {
           );
         }
 
-        // ----------------------------------------------------
-        // SUCCESS VALIDATION
-        // ----------------------------------------------------
-
         if (
           clinicalData.success !==
           true
@@ -960,10 +932,6 @@ export default function CombinedForm() {
             "The clinical model did not return a successful prediction.",
           );
         }
-
-        // ----------------------------------------------------
-        // RISK VALIDATION
-        // ----------------------------------------------------
 
         if (
           clinicalData.risk !==
@@ -983,10 +951,6 @@ export default function CombinedForm() {
             clinicalData.risk,
           );
 
-        // ----------------------------------------------------
-        // PRIMARY CONTINUOUS PROBABILITY
-        // ----------------------------------------------------
-
         const clinicalProbability =
           Number(
             clinicalData.probability,
@@ -1005,14 +969,7 @@ export default function CombinedForm() {
         }
 
         // ====================================================
-        // CLINICAL 3-CLASS DISTRIBUTION
-        // ====================================================
-        //
-        // This distribution is retained only for displaying
-        // or storing the clinical result.
-        //
-        // It is NOT used for late fusion.
-        // Late fusion uses clinicalProbability directly.
+        // 2. CLINICAL DISTRIBUTION
         // ====================================================
 
         let clinicalDistribution: {
@@ -1023,14 +980,16 @@ export default function CombinedForm() {
 
         const hasFullClinicalDistribution =
           clinicalData.probabilities &&
-          clinicalData.probabilities.low !== undefined &&
-          clinicalData.probabilities.moderate !== undefined &&
-          clinicalData.probabilities.high !== undefined;
+          clinicalData.probabilities.low !==
+            undefined &&
+          clinicalData.probabilities.moderate !==
+            undefined &&
+          clinicalData.probabilities.high !==
+            undefined;
 
         if (
           hasFullClinicalDistribution
         ) {
-
           const low =
             Number(
               clinicalData.probabilities?.low,
@@ -1048,7 +1007,9 @@ export default function CombinedForm() {
 
           if (
             !Number.isFinite(low) ||
-            !Number.isFinite(moderate) ||
+            !Number.isFinite(
+              moderate,
+            ) ||
             !Number.isFinite(high) ||
             low < 0 ||
             moderate < 0 ||
@@ -1068,7 +1029,9 @@ export default function CombinedForm() {
             high;
 
           if (
-            !Number.isFinite(total) ||
+            !Number.isFinite(
+              total,
+            ) ||
             total <= 0
           ) {
             throw new Error(
@@ -1079,21 +1042,12 @@ export default function CombinedForm() {
           clinicalDistribution = {
             low:
               low / total,
-
             moderate:
               moderate / total,
-
             high:
               high / total,
           };
-
-        }
-        else {
-
-          // --------------------------------------------------
-          // FALLBACK DISTRIBUTION
-          // --------------------------------------------------
-
+        } else {
           const remainder =
             Math.max(
               0,
@@ -1105,45 +1059,32 @@ export default function CombinedForm() {
             clinicalRiskLevel ===
             "low"
           ) {
-
             clinicalDistribution = {
               low:
                 clinicalProbability,
-
               moderate:
                 remainder / 2,
-
               high:
                 remainder / 2,
             };
-
-          }
-          else if (
+          } else if (
             clinicalRiskLevel ===
             "moderate"
           ) {
-
             clinicalDistribution = {
               low:
                 remainder / 2,
-
               moderate:
                 clinicalProbability,
-
               high:
                 remainder / 2,
             };
-
-          }
-          else {
-
+          } else {
             clinicalDistribution = {
               low:
                 remainder / 2,
-
               moderate:
                 remainder / 2,
-
               high:
                 clinicalProbability,
             };
@@ -1154,10 +1095,6 @@ export default function CombinedForm() {
           );
         }
 
-        // ----------------------------------------------------
-        // FINAL DISTRIBUTION CHECK
-        // ----------------------------------------------------
-
         const clinicalDistributionTotal =
           clinicalDistribution.low +
           clinicalDistribution.moderate +
@@ -1167,37 +1104,29 @@ export default function CombinedForm() {
           Math.abs(
             clinicalDistributionTotal -
               1,
-          ) >
-          1e-6
+          ) > 1e-6
         ) {
           throw new Error(
             "The normalized clinical probability distribution is invalid.",
           );
         }
 
-        // ----------------------------------------------------
-        // DEBUG
-        // ----------------------------------------------------
-
         console.log(
           "[CONAN Clinical] Validated output:",
           {
             risk:
               clinicalRiskLevel,
-
             probability:
               clinicalProbability,
-
             probabilities:
               clinicalDistribution,
-
             total:
               clinicalDistributionTotal,
           },
         );
 
         // ====================================================
-        // 2. IMAGING MODEL
+        // 3. IMAGING MODEL
         // ====================================================
 
         const imagingFormData =
@@ -1213,12 +1142,9 @@ export default function CombinedForm() {
           await fetch(
             "/api/imaging-risk",
             {
-              method:
-                "POST",
-
+              method: "POST",
               body:
                 imagingFormData,
-
               cache:
                 "no-store",
             },
@@ -1231,10 +1157,6 @@ export default function CombinedForm() {
             imagingResponse,
           );
 
-        // ----------------------------------------------------
-        // HTTP ERROR
-        // ----------------------------------------------------
-
         if (
           !imagingResponse.ok
         ) {
@@ -1245,10 +1167,6 @@ export default function CombinedForm() {
               "Imaging analysis failed.",
           );
         }
-
-        // ----------------------------------------------------
-        // CHEST X-RAY VALIDATION
-        // ----------------------------------------------------
 
         if (
           imagingData.error_type ===
@@ -1262,10 +1180,6 @@ export default function CombinedForm() {
           );
         }
 
-        // ----------------------------------------------------
-        // SUCCESS VALIDATION
-        // ----------------------------------------------------
-
         if (
           imagingData.success !==
           true
@@ -1276,10 +1190,6 @@ export default function CombinedForm() {
               "The imaging model could not analyze the X-ray.",
           );
         }
-
-        // ----------------------------------------------------
-        // IMAGING PROBABILITY
-        // ----------------------------------------------------
 
         const imagingProbability =
           Number(
@@ -1298,10 +1208,6 @@ export default function CombinedForm() {
           );
         }
 
-        // ----------------------------------------------------
-        // IMAGING RISK LEVEL
-        // ----------------------------------------------------
-
         const imagingRiskLevel =
           imagingData.risk_level ??
           (
@@ -1314,7 +1220,73 @@ export default function CombinedForm() {
           );
 
         // ====================================================
-        // 3. SAVE CLINICAL RESULT
+        // 4. SAVE GRAD-CAM TO INDEXEDDB
+        // ====================================================
+        //
+        // IMPORTANT:
+        // The heatmap is a large base64 PNG.
+        //
+        // NEVER save it into sessionStorage.
+        //
+        // It is stored only in:
+        //
+        // conan-storage
+        //   -> imaging-results
+        //      -> latest-gradcam
+        //
+        // ResultsContent.tsx reads the heatmap from there.
+        //
+        // ====================================================
+
+        const imagingHeatmap =
+          imagingData
+            .explainability
+            ?.heatmap ??
+          null;
+
+        if (imagingHeatmap) {
+          try {
+            await saveGradCam(
+              imagingHeatmap,
+            );
+
+            console.log(
+              "[CONAN Combined] Grad-CAM saved to IndexedDB.",
+            );
+          } catch (
+            gradCamError
+          ) {
+            console.error(
+              "[CONAN Combined] Failed to save Grad-CAM:",
+              gradCamError,
+            );
+
+            // Grad-CAM storage failure should not
+            // prevent the risk assessment from finishing.
+          }
+        } else {
+          console.warn(
+            "[CONAN Combined] No Grad-CAM heatmap returned by imaging API.",
+          );
+        }
+
+        // ====================================================
+        // 5. CLEAR OLD SESSION RESULTS
+        // ====================================================
+        //
+        // Remove results from older runs before writing the
+        // new metadata-only results.
+        //
+        // This is especially important because older versions
+        // may have stored a large Grad-CAM base64 image in
+        // sessionStorage.
+        //
+        // ====================================================
+
+        clearOldSessionResults();
+
+        // ====================================================
+        // 6. SAVE CLINICAL RESULT
         // ====================================================
 
         const clinicalFactors =
@@ -1324,7 +1296,6 @@ export default function CombinedForm() {
 
         const clinicalResult:
           PredictionResult = {
-
           type:
             "symptoms",
 
@@ -1362,13 +1333,45 @@ export default function CombinedForm() {
         );
 
         // ====================================================
-        // 4. SAVE IMAGING RESULT
+        // 7. SAVE IMAGING RESULT
         // ====================================================
+        //
+        // ONLY SMALL METADATA IS SAVED.
+        //
+        // The following are intentionally NOT saved:
+        //
+        // - heatmap
+        // - attention_region
+        // - any large image/base64 data
+        //
+        // ====================================================
+
+        const imagingExplainability =
+          imagingData.explainability
+            ? {
+                method:
+                  imagingData
+                    .explainability
+                    .method ??
+                  null,
+
+                interpretation:
+                  imagingData
+                    .explainability
+                    .interpretation ??
+                  null,
+
+                warning:
+                  imagingData
+                    .explainability
+                    .warning ??
+                  null,
+              }
+            : null;
 
         sessionStorage.setItem(
           "conan_imaging_result",
           JSON.stringify({
-
             probability:
               imagingProbability,
 
@@ -1399,28 +1402,12 @@ export default function CombinedForm() {
               null,
 
             explainability:
-              imagingData.explainability ??
-              null,
+              imagingExplainability,
           }),
         );
 
         // ====================================================
-        // 5. CONTINUOUS LATE FUSION — MODEL 3
-        // ====================================================
-        //
-        // The frontend sends the two continuous probabilities:
-        //
-        //   P_CLINICAL
-        //   P_IMAGING
-        //
-        // The backend performs:
-        //
-        //   P_COMBINED
-        //      = 0.50(P_CLINICAL)
-        //      + 0.50(P_IMAGING)
-        //
-        // No artificial three-class imaging distribution
-        // is created.
+        // 8. LATE FUSION
         // ====================================================
 
         console.log(
@@ -1438,8 +1425,7 @@ export default function CombinedForm() {
           await fetch(
             "/api/late-fusion",
             {
-              method:
-                "POST",
+              method: "POST",
 
               headers: {
                 "Content-Type":
@@ -1467,10 +1453,6 @@ export default function CombinedForm() {
             fusionResponse,
           );
 
-        // ----------------------------------------------------
-        // FUSION VALIDATION
-        // ----------------------------------------------------
-
         if (
           !fusionResponse.ok ||
           fusionData.success !==
@@ -1493,17 +1475,6 @@ export default function CombinedForm() {
         const finalRiskLevel =
           fusionData.riskLevel;
 
-        // ====================================================
-        // IMPORTANT:
-        // The NEW API returns:
-        //
-        //   combinedProbability
-        //
-        // NOT:
-        //
-        //   finalProbability
-        // ====================================================
-
         const finalProbability =
           Number(
             fusionData.combinedProbability ??
@@ -1523,7 +1494,7 @@ export default function CombinedForm() {
         }
 
         // ====================================================
-        // 6. COMBINED FACTORS
+        // 9. COMBINED FACTORS
         // ====================================================
 
         const combinedFactors =
@@ -1544,7 +1515,7 @@ export default function CombinedForm() {
               ];
 
         // ====================================================
-        // 7. FINAL COMBINED RESULT
+        // 10. FINAL COMBINED RESULT
         // ====================================================
 
         const finalProbabilityPercent =
@@ -1558,7 +1529,6 @@ export default function CombinedForm() {
 
         const combinedResult:
           PredictionResult = {
-
           type:
             "combined",
 
@@ -1581,7 +1551,7 @@ export default function CombinedForm() {
         };
 
         // ====================================================
-        // 8. SAVE FUSION OUTPUT
+        // 11. SAVE FUSION OUTPUT
         // ====================================================
 
         sessionStorage.setItem(
@@ -1592,13 +1562,19 @@ export default function CombinedForm() {
         );
 
         // ====================================================
-        // 9. SAVE COMPLETE COMBINED SESSION
+        // 12. SAVE COMPLETE COMBINED SESSION
+        // ====================================================
+        //
+        // IMPORTANT:
+        // There is NO Grad-CAM heatmap here.
+        //
+        // The Grad-CAM is already safely stored in IndexedDB.
+        //
         // ====================================================
 
         sessionStorage.setItem(
           "conan_combined_result",
           JSON.stringify({
-
             patient:
               clinicalForm,
 
@@ -1623,8 +1599,7 @@ export default function CombinedForm() {
                 null,
 
               explainability:
-                imagingData.explainability ??
-                null,
+                imagingExplainability,
             },
 
             fusion:
@@ -1633,7 +1608,7 @@ export default function CombinedForm() {
         );
 
         // ====================================================
-        // 10. SAVE SHARED RESULT
+        // 13. SAVE SHARED RESULT
         // ====================================================
 
         sessionStorage.setItem(
@@ -1643,27 +1618,22 @@ export default function CombinedForm() {
           ),
         );
 
-        if (
-          user
-        ) {
+        if (user) {
           saveResult(
             combinedResult,
           );
         }
 
         // ====================================================
-        // 11. RESULTS PAGE
+        // 14. RESULTS PAGE
         // ====================================================
 
         router.push(
           "/results",
         );
-      }
-
-      catch (
+      } catch (
         err
       ) {
-
         console.error(
           "[CONAN Combined] Analysis error:",
           err,
@@ -1674,10 +1644,7 @@ export default function CombinedForm() {
             ? err.message
             : "Unable to complete the combined assessment.",
         );
-      }
-
-      finally {
-
+      } finally {
         setAnalyzing(
           false,
         );
@@ -1691,20 +1658,14 @@ export default function CombinedForm() {
   return (
     <div className="space-y-6 animate-fadeIn">
 
-      {/* ======================================================
-          HEADER
-          ====================================================== */}
+      {/* HEADER */}
 
       <div className="flex items-center gap-3">
-
         <div className="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center">
-
           <Layers className="w-5 h-5 text-white" />
-
         </div>
 
         <div>
-
           <h1 className="text-xl font-bold text-slate-800">
             Combined Multimodal Assessment
           </h1>
@@ -1713,36 +1674,25 @@ export default function CombinedForm() {
             Clinical assessment + chest X-ray imaging
             combined by the CONAN late-fusion model.
           </p>
-
         </div>
-
       </div>
 
-      {/* ======================================================
-          DISCLAIMER
-          ====================================================== */}
+      {/* DISCLAIMER */}
 
       <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-start gap-2">
-
         <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
 
         <p className="text-xs text-amber-800 leading-relaxed">
-
           <strong>
             Screening tool only.
           </strong>{" "}
-
           This combined assessment is intended for
           screening and awareness and is not a medical
           diagnosis.
-
         </p>
-
       </div>
 
-      {/* ======================================================
-          STEP INDICATOR
-          ====================================================== */}
+      {/* STEP INDICATOR */}
 
       <div className="flex items-center gap-3">
 
@@ -1751,26 +1701,21 @@ export default function CombinedForm() {
           <div
             className={cn(
               "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0",
-
-              step > 1 ||
-                step === 1
+              step > 1 || step === 1
                 ? "bg-teal-600 text-white"
                 : "bg-slate-200 text-slate-500",
             )}
           >
-
             {step > 1 ? (
               <CheckCircle className="w-4 h-4" />
             ) : (
               "1"
             )}
-
           </div>
 
           <span
             className={cn(
               "text-sm font-medium",
-
               step >= 1
                 ? "text-teal-700"
                 : "text-slate-400",
@@ -1780,19 +1725,15 @@ export default function CombinedForm() {
           </span>
 
           <div className="flex-1 h-0.5 bg-slate-200 mx-2">
-
             <div
               className={cn(
                 "h-full bg-teal-500 transition-all",
-
                 step > 1
                   ? "w-full"
                   : "w-0",
               )}
             />
-
           </div>
-
         </div>
 
         <div className="flex items-center gap-2">
@@ -1800,7 +1741,6 @@ export default function CombinedForm() {
           <div
             className={cn(
               "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold",
-
               step === 2
                 ? "bg-teal-600 text-white"
                 : "bg-slate-200 text-slate-500",
@@ -1812,7 +1752,6 @@ export default function CombinedForm() {
           <span
             className={cn(
               "text-sm font-medium",
-
               step === 2
                 ? "text-teal-700"
                 : "text-slate-400",
@@ -1820,9 +1759,7 @@ export default function CombinedForm() {
           >
             Chest X-Ray
           </span>
-
         </div>
-
       </div>
 
       {/* ======================================================
@@ -1831,26 +1768,19 @@ export default function CombinedForm() {
 
       {step === 1 && (
         <>
-
           <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
-
             <p className="text-xs text-blue-800 leading-relaxed">
-
               <strong>
                 Step 1 — Clinical Model:
               </strong>{" "}
-
               This section uses the same 23 clinical
               variables and scoring ranges as the individual
               Clinical Risk Assessment.
-
             </p>
-
           </div>
 
           {CATEGORIES.map(
             category => {
-
               const fields =
                 FIELD_CONFIG.filter(
                   field =>
@@ -1863,7 +1793,6 @@ export default function CombinedForm() {
                   key={category}
                   className="bg-white border border-slate-200 rounded-2xl p-5"
                 >
-
                   <h2 className="text-sm font-semibold text-slate-700 mb-4 pb-2 border-b border-slate-100">
                     {category}
                   </h2>
@@ -1872,7 +1801,6 @@ export default function CombinedForm() {
 
                     {fields.map(
                       field => {
-
                         const value =
                           clinicalForm[
                             field.feature
@@ -1889,11 +1817,8 @@ export default function CombinedForm() {
                             <div className="flex items-start justify-between gap-3 mb-2">
 
                               <div>
-
                                 <label
-                                  htmlFor={
-                                    `combined-${field.feature}`
-                                  }
+                                  htmlFor={`combined-${field.feature}`}
                                   className="block text-sm font-semibold text-slate-700"
                                 >
                                   {
@@ -1906,7 +1831,6 @@ export default function CombinedForm() {
                                     field.description
                                   }
                                 </p>
-
                               </div>
 
                               <span className="min-w-10 text-center px-2 py-1 rounded-lg bg-teal-100 text-teal-700 text-sm font-bold">
@@ -1919,11 +1843,8 @@ export default function CombinedForm() {
 
                             {field.feature ===
                             "Gender" ? (
-
                               <select
-                                id={
-                                  `combined-${field.feature}`
-                                }
+                                id={`combined-${field.feature}`}
                                 value={
                                   value
                                 }
@@ -1932,13 +1853,14 @@ export default function CombinedForm() {
                                     updateClinicalField(
                                       field.feature,
                                       Number(
-                                        event.target.value,
+                                        event
+                                          .target
+                                          .value,
                                       ),
                                     )
                                 }
                                 className="w-full px-3 py-2 text-sm text-slate-700 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
                               >
-
                                 <option
                                   value={1}
                                 >
@@ -1950,16 +1872,11 @@ export default function CombinedForm() {
                                 >
                                   Female
                                 </option>
-
                               </select>
-
                             ) : (
-
                               <>
                                 <input
-                                  id={
-                                    `combined-${field.feature}`
-                                  }
+                                  id={`combined-${field.feature}`}
                                   type="range"
                                   min={
                                     field.min
@@ -1976,7 +1893,9 @@ export default function CombinedForm() {
                                       updateClinicalField(
                                         field.feature,
                                         Number(
-                                          event.target.value,
+                                          event
+                                            .target
+                                            .value,
                                         ),
                                       )
                                   }
@@ -1987,7 +1906,6 @@ export default function CombinedForm() {
                                 />
 
                                 <div className="flex justify-between text-[10px] text-slate-400 mt-1">
-
                                   <span>
                                     {
                                       field.min
@@ -1999,41 +1917,28 @@ export default function CombinedForm() {
                                       field.max
                                     }
                                   </span>
-
                                 </div>
-
                               </>
-
                             )}
-
                           </div>
                         );
                       },
                     )}
-
                   </div>
-
                 </div>
               );
             },
           )}
 
           {error && (
-
             <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
-
               <p className="text-sm text-red-700">
-
                 <strong>
                   Error:
                 </strong>{" "}
-
                 {error}
-
               </p>
-
             </div>
-
           )}
 
           <div className="bg-white border border-slate-200 rounded-2xl p-5">
@@ -2041,7 +1946,6 @@ export default function CombinedForm() {
             <div className="flex items-center justify-between mb-4">
 
               <div>
-
                 <p className="text-sm font-semibold text-slate-700">
                   Step 1 Complete
                 </p>
@@ -2050,7 +1954,6 @@ export default function CombinedForm() {
                   Your clinical data will be retained and
                   combined with the imaging result.
                 </p>
-
               </div>
 
               <button
@@ -2060,13 +1963,9 @@ export default function CombinedForm() {
                 }
                 className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-700"
               >
-
                 <RotateCcw className="w-3.5 h-3.5" />
-
                 Reset
-
               </button>
-
             </div>
 
             <button
@@ -2076,15 +1975,10 @@ export default function CombinedForm() {
               }
               className="w-full flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl text-sm transition-colors"
             >
-
               Continue to Chest X-Ray
-
               <ChevronRight className="w-4 h-4" />
-
             </button>
-
           </div>
-
         </>
       )}
 
@@ -2094,21 +1988,15 @@ export default function CombinedForm() {
 
       {step === 2 && (
         <>
-
           <div className="bg-teal-50 border border-teal-200 rounded-xl px-4 py-3">
-
             <p className="text-xs text-teal-800 leading-relaxed">
-
               <strong>
                 Step 2 — Imaging Model:
               </strong>{" "}
-
               Your uploaded chest X-ray will be analyzed
               using the same imaging model used by the
               individual Imaging Assessment.
-
             </p>
-
           </div>
 
           {/* UPLOAD */}
@@ -2116,22 +2004,18 @@ export default function CombinedForm() {
           <div className="bg-white border border-slate-200 rounded-2xl p-5">
 
             <div className="flex items-center gap-2 mb-4">
-
               <ImageIcon className="w-4 h-4 text-purple-600" />
 
               <h2 className="text-sm font-semibold text-slate-700">
                 Upload Chest X-Ray
               </h2>
-
             </div>
 
             {!preview ? (
-
               <div
                 onDrop={
                   handleDrop
                 }
-
                 onDragOver={
                   event => {
                     event.preventDefault();
@@ -2141,13 +2025,11 @@ export default function CombinedForm() {
                     );
                   }
                 }
-
                 onDragLeave={() =>
                   setDragging(
                     false,
                   )
                 }
-
                 onClick={() =>
                   document
                     .getElementById(
@@ -2155,10 +2037,8 @@ export default function CombinedForm() {
                     )
                     ?.click()
                 }
-
                 className={cn(
                   "border-2 border-dashed rounded-xl p-12 text-center cursor-pointer transition-all",
-
                   dragging
                     ? "border-purple-500 bg-purple-50"
                     : "border-slate-300 hover:border-purple-400 hover:bg-purple-50/50",
@@ -2200,7 +2080,6 @@ export default function CombinedForm() {
                   className="hidden"
                   onChange={
                     event => {
-
                       const selectedFile =
                         event.target.files?.[0];
 
@@ -2214,11 +2093,8 @@ export default function CombinedForm() {
                     }
                   }
                 />
-
               </div>
-
             ) : (
-
               <div className="space-y-4">
 
                 <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
@@ -2236,11 +2112,8 @@ export default function CombinedForm() {
                     }
                     className="absolute top-2 right-2 w-9 h-9 rounded-full bg-black/60 flex items-center justify-center text-white hover:bg-black/80"
                   >
-
                     <X className="w-4 h-4" />
-
                   </button>
-
                 </div>
 
                 <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
@@ -2250,36 +2123,27 @@ export default function CombinedForm() {
                   <div className="flex-1 min-w-0">
 
                     <p className="text-sm font-medium text-slate-700 truncate">
-                      {
-                        file?.name
-                      }
+                      {file?.name}
                     </p>
 
                     <p className="text-xs text-slate-500">
-
-                      {
-                        file
-                          ? `${(
-                              file.size /
-                              1024
-                            ).toFixed(1)} KB`
-                          : ""
-                      }
-
+                      {file
+                        ? `${(
+                            file.size /
+                            1024
+                          ).toFixed(
+                            1,
+                          )} KB`
+                        : ""}
                     </p>
-
                   </div>
 
                   <span className="text-xs text-green-600 font-semibold">
                     Ready
                   </span>
-
                 </div>
-
               </div>
-
             )}
-
           </div>
 
           {/* CLINICAL SUMMARY */}
@@ -2291,39 +2155,28 @@ export default function CombinedForm() {
               <Activity className="w-4 h-4 text-blue-600" />
 
               <p className="text-xs text-blue-800">
-
                 <strong>
                   Clinical assessment captured.
                 </strong>{" "}
-
                 All 23 clinical variables from Step 1
                 will be passed to the Clinical Model
                 before late fusion.
-
               </p>
 
             </div>
-
           </div>
 
           {/* ERROR */}
 
           {error && (
-
             <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
-
               <p className="text-sm text-red-700">
-
                 <strong>
                   Error:
                 </strong>{" "}
-
                 {error}
-
               </p>
-
             </div>
-
           )}
 
           {/* ACTIONS */}
@@ -2342,11 +2195,8 @@ export default function CombinedForm() {
                 }
                 className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium hover:bg-slate-50 disabled:opacity-50"
               >
-
                 <ChevronLeft className="w-4 h-4" />
-
                 Back to Clinical
-
               </button>
 
               <button
@@ -2360,42 +2210,30 @@ export default function CombinedForm() {
                 }
                 className={cn(
                   "flex-[2] flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-colors",
-
                   file &&
-                  !analyzing
+                    !analyzing
                     ? "bg-teal-600 hover:bg-teal-700 text-white"
                     : "bg-slate-200 text-slate-400 cursor-not-allowed",
                 )}
               >
 
                 {analyzing ? (
-
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-
                     Analyzing Clinical + Imaging...
-
                   </>
-
                 ) : (
-
                   <>
                     Analyze Combined Risk
-
                     <ChevronRight className="w-4 h-4" />
                   </>
-
                 )}
 
               </button>
-
             </div>
-
           </div>
-
         </>
       )}
-
     </div>
   );
 }

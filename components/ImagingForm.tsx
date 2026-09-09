@@ -56,7 +56,7 @@ const HIGH_THRESHOLD = 0.65;
 // ============================================================
 
 const CONAN_DB_NAME = "conan-storage";
-const CONAN_DB_VERSION = 1;
+const CONAN_DB_VERSION = 2;
 const CONAN_STORE_NAME = "imaging-results";
 const CONAN_GRADCAM_KEY = "latest-gradcam";
 
