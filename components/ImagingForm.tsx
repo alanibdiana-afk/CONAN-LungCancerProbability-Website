@@ -1251,9 +1251,10 @@ export default function ImagingForm() {
             Screening tool only.
           </strong>{" "}
 
-          This analysis does not constitute a medical
-          diagnosis. Always consult a qualified healthcare
-          professional for clinical interpretation.
+          CONAN provides screening and risk assessment support for 
+          healthcare professionals. Results are NOT a medical diagnosis 
+          and should be interpreted alongside relevant clinical information 
+          and professional medical judgment.
 
         </p>
 

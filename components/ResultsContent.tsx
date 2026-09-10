@@ -1235,13 +1235,13 @@ export default function ResultsContent() {
 
         <p className="text-xs text-amber-800 leading-relaxed">
           <strong>Medical Disclaimer:</strong>{" "}
-          These results are for{" "}
+          CONAN provides screening and risk assessment  {" "}
           <strong>
-            screening and awareness purposes only.
+            support for healthcare professionals.
           </strong>{" "}
-          They do not constitute a medical diagnosis.
-          Always consult a qualified healthcare professional
-          for clinical evaluation.
+          Results are NOT a medical diagnosis and should be 
+          interpreted alongside relevant clinical information 
+          and professional medical judgment.
         </p>
       </div>
 
