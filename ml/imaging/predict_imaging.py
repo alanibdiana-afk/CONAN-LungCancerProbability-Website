@@ -20,6 +20,13 @@ MODEL_PATH = (
     / "conan_resnet50_lung_cancer.pt"
 )
 
+# Separate NIH multi-label checkpoint. The existing CONAN checkpoint remains unchanged.
+NIH_MODEL_PATH = (
+    BASE_DIR
+    / "models"
+    / "nih_multilabel_resnet50_last.pth"
+)
+
 DEVICE = torch.device("cpu")
 
 IMAGE_SIZE = 224
@@ -86,6 +93,72 @@ model = model.to(
 )
 
 model.eval()
+
+
+# ============================================================
+# NIH MULTI-LABEL RESNET-50 MODEL (14 IMAGE-LEVEL FINDINGS)
+# ============================================================
+
+NIH_FINDINGS = [
+    "Atelectasis",
+    "Cardiomegaly",
+    "Consolidation",
+    "Edema",
+    "Effusion",
+    "Emphysema",
+    "Fibrosis",
+    "Hernia",
+    "Infiltration",
+    "Mass",
+    "Nodule",
+    "Pleural_Thickening",
+    "Pneumonia",
+    "Pneumothorax",
+]
+
+
+def create_nih_model():
+    nih = models.resnet50(weights=None)
+    nih.fc = nn.Sequential(
+        nn.Dropout(p=0.40),
+        nn.Linear(nih.fc.in_features, len(NIH_FINDINGS)),
+    )
+    return nih
+
+
+nih_model = None
+
+if NIH_MODEL_PATH.is_file():
+    checkpoint_nih = torch.load(
+        NIH_MODEL_PATH,
+        map_location=DEVICE,
+        weights_only=True,
+    )
+
+    if not isinstance(checkpoint_nih, dict) or "model_state_dict" not in checkpoint_nih:
+        raise RuntimeError(
+            "NIH checkpoint must contain a 'model_state_dict' entry. "
+            f"Found: {NIH_MODEL_PATH}"
+        )
+
+    saved_classes = checkpoint_nih.get("class_names")
+    if saved_classes is not None and list(saved_classes) != NIH_FINDINGS:
+        raise RuntimeError(
+            "NIH checkpoint class order does not match NIH_FINDINGS. "
+            "Check the training config before starting FastAPI."
+        )
+
+    nih_model = create_nih_model()
+    nih_model.load_state_dict(checkpoint_nih["model_state_dict"])
+    nih_model = nih_model.to(DEVICE)
+    nih_model.eval()
+    print("[CONAN] NIH multi-label model loaded successfully.")
+else:
+    print(
+        "[CONAN] NIH checkpoint not found. NIH scores will be omitted. "
+        f"Expected: {NIH_MODEL_PATH}"
+    )
+
 
 transform = transforms.Compose(
     [
@@ -976,6 +1049,23 @@ def predict_image(
 
 
     # --------------------------------------------------------
+    # NIH MULTI-LABEL IMAGE FINDING SCORES
+    # --------------------------------------------------------
+
+    nih_findings = None
+
+    if nih_model is not None:
+        with torch.no_grad():
+            nih_logits = nih_model(tensor)
+            nih_scores = torch.sigmoid(nih_logits[0]).cpu().numpy()
+
+        nih_findings = {
+            finding: round(float(score), 4)
+            for finding, score in zip(NIH_FINDINGS, nih_scores)
+        }
+
+
+    # --------------------------------------------------------
     # RISK
     # --------------------------------------------------------
 
@@ -1072,6 +1162,20 @@ def predict_image(
         "model_finding":
             model_finding,
 
+        # Separate NIH image-level findings. These do not alter the
+        # existing CONAN binary score or LOW/MODERATE/HIGH category.
+        "nih_findings":
+            nih_findings,
+
+        "nih_findings_note": (
+            "Experimental NIH-derived image-level finding scores. "
+            "They do not independently confirm abnormalities or represent "
+            "calibrated patient cancer-risk probabilities."
+        ),
+
+        "nih_model_loaded":
+            nih_model is not None,
+
         "explainability": {
 
             "method":
@@ -1149,6 +1253,12 @@ def health():
                 "not available; "
                 "dynamic model-attention explanation used"
             ),
+
+        "nih_model_loaded":
+            nih_model is not None,
+
+        "nih_findings_count":
+            len(NIH_FINDINGS) if nih_model is not None else 0,
 
         "risk_thresholds": {
 
