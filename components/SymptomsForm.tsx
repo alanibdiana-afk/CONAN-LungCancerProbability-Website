@@ -49,7 +49,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Gender",
     label: "Gender",
-    description: "Select the patient's gender category used by the model.",
+    description: "Select the patient's sex indicated in their birth certificate.",
     min: 1,
     max: 2,
     step: 1,
@@ -60,7 +60,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Genetic Risk",
     label: "Family History / Genetic Risk",
-    description: "Family history or genetic predisposition represented by the model.",
+    description: "What is the extent of the patient’s family history or genetic predisposition to lung cancer? Select the option that best reflects the presence or level of inherited risk based on the patient’s family medical history.",
     min: 1,
     max: 7,
     step: 1,
@@ -69,7 +69,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "chronic Lung Disease",
     label: "Chronic Lung Disease",
-    description: "History or level of chronic lung disease represented by the model.",
+    description: "What is the patient’s history or current level of chronic lung disease, considering the presence, severity, or extent of any existing respiratory condition? Select the option that best reflects the patient’s medical history or current condition.",
     min: 1,
     max: 7,
     step: 1,
@@ -80,7 +80,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Smoking",
     label: "Smoking History",
-    description: "The patient's smoking exposure based on the model's scoring scale.",
+    description: "What is the patient’s history and extent of smoking exposure? Select the option that best represents their smoking habits, frequency, or duration of tobacco use.",
     min: 1,
     max: 8,
     step: 1,
@@ -89,7 +89,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Passive Smoker",
     label: "Secondhand Smoke Exposure",
-    description: "The patient's exposure to tobacco smoke from other people.",
+    description: "What is the patient’s level of exposure to secondhand smoke? Select the option that best represents the frequency or extent of their exposure to tobacco smoke from other people.",
     min: 1,
     max: 8,
     step: 1,
@@ -100,7 +100,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Alcohol use",
     label: "Alcohol Consumption",
-    description: "The patient's alcohol consumption based on the model's scoring scale.",
+    description: "What is the patient’s level of alcohol consumption? Select the option that best represents the frequency and extent of their alcohol intake.",
     min: 1,
     max: 8,
     step: 1,
@@ -109,7 +109,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Balanced Diet",
     label: "Balanced Diet",
-    description: "The patient's dietary habits represented by the model's scoring scale.",
+    description: "What is the patient’s level of adherence to a balanced diet? Select the option that best represents the regularity and variety of their food intake, including the consumption of nutritious and well-balanced meals.",
     min: 1,
     max: 7,
     step: 1,
@@ -118,7 +118,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Obesity",
     label: "Obesity",
-    description: "The patient's obesity-related score based on the model.",
+    description: "What is the patient’s level of obesity based on their body weight and body composition? Select the option that best represents their weight status or degree of obesity.",
     min: 1,
     max: 7,
     step: 1,
@@ -129,7 +129,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Air Pollution",
     label: "Air Pollution Exposure",
-    description: "Exposure to polluted air, smoke, traffic fumes, or other airborne pollutants.",
+    description: "What is the patient’s level of exposure to air pollution, including polluted air, smoke, vehicle emissions, and other airborne contaminants? Select the option that best represents the frequency, duration, and extent of their exposure.",
     min: 1,
     max: 8,
     step: 1,
@@ -138,7 +138,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Dust Allergy",
     label: "Dust Allergy",
-    description: "The patient's dust allergy score based on the model.",
+    description: "What is the patient’s level of sensitivity or allergic reaction to dust? Select the option that best represents the severity or extent of their dust allergy based on their reported history or medical records.",
     min: 1,
     max: 8,
     step: 1,
@@ -147,7 +147,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "OccuPational Hazards",
     label: "Occupational Hazards",
-    description: "Exposure to potentially harmful substances in the workplace.",
+    description: "What is the patient’s level of occupational exposure to potentially harmful substances? Select the option that best represents the frequency and extent of their workplace exposure to dust, chemicals, fumes, or other hazardous materials.",
     min: 1,
     max: 8,
     step: 1,
@@ -158,7 +158,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Chest Pain",
     label: "Chest Pain",
-    description: "The patient's chest pain score based on the model.",
+    description: "What is the patient’s level of chest pain? Select the option that best represents its severity, frequency, or extent based on the patient’s reported symptoms.",
     min: 1,
     max: 9,
     step: 1,
@@ -167,7 +167,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Coughing of Blood",
     label: "Coughing Up Blood",
-    description: "Whether and to what extent the patient experiences coughing up blood, as represented by the model's scale.",
+    description: "What is the extent of the patient’s coughing up blood (hemoptysis)? Select the option that best represents the frequency or severity of this symptom based on the patient’s reported experience.",
     min: 1,
     max: 9,
     step: 1,
@@ -176,7 +176,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Fatigue",
     label: "Fatigue",
-    description: "The patient's fatigue score based on the model.",
+    description: "What is the patient’s level of fatigue or persistent tiredness? Select the option that best represents its severity, frequency, or impact on the patient’s daily activities.",
     min: 1,
     max: 9,
     step: 1,
@@ -185,7 +185,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Weight Loss",
     label: "Weight Loss",
-    description: "The patient's weight loss score based on the model.",
+    description: "What is the extent of the patient’s weight loss? Select the option that best represents the amount, duration, or progression of weight loss, particularly if it occurred unintentionally.",
     min: 1,
     max: 8,
     step: 1,
@@ -194,7 +194,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Shortness of Breath",
     label: "Shortness of Breath",
-    description: "The patient's breathing difficulty score based on the model.",
+    description: "What is the patient’s level of shortness of breath (dyspnea)? Select the option that best represents its frequency, severity, and impact on the patient’s breathing during rest or physical activity.",
     min: 1,
     max: 9,
     step: 1,
@@ -203,7 +203,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Wheezing",
     label: "Wheezing",
-    description: "The patient's wheezing score based on the model.",
+    description: "What is the patient’s level of wheezing? Select the option that best represents the frequency and severity of the whistling or rattling sound during breathing, based on the patient’s reported symptoms or clinical assessment.",
     min: 1,
     max: 8,
     step: 1,
@@ -212,7 +212,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Swallowing Difficulty",
     label: "Difficulty Swallowing",
-    description: "The patient's swallowing difficulty score based on the model.",
+    description: "What is the patient’s level of difficulty swallowing (dysphagia)? Select the option that best represents the frequency and severity of difficulty or discomfort when swallowing food, liquids, or saliva.",
     min: 1,
     max: 8,
     step: 1,
@@ -221,7 +221,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Clubbing of Finger Nails",
     label: "Clubbing of Fingernails",
-    description: "The patient's fingernail clubbing score based on the model.",
+    description: "What is the degree of fingernail clubbing observed in the patient? Select the option that best represents the extent of changes in the shape or curvature of the fingertips and nails based on clinical examination.",
     min: 1,
     max: 9,
     step: 1,
@@ -230,7 +230,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Dry Cough",
     label: "Dry Cough",
-    description: "The patient's dry cough score based on the model.",
+    description: "What is the patient’s level of dry cough? Select the option that best represents its frequency, persistence, and severity, particularly when the cough occurs without producing mucus or phlegm.",
     min: 1,
     max: 7,
     step: 1,
@@ -239,7 +239,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Frequent Cold",
     label: "Frequent Colds",
-    description: "The patient's frequent cold score based on the model.",
+    description: "What is the frequency of the patient’s colds or recurring cold-like episodes? Select the option that best represents how often these episodes occur and how frequently the patient experiences them over a given period.",
     min: 1,
     max: 7,
     step: 1,
@@ -248,7 +248,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   {
     feature: "Snoring",
     label: "Snoring",
-    description: "The patient's snoring score based on the model.",
+    description: "What is the patient’s level of snoring? Select the option that best represents its frequency, regularity, and severity, based on the patient’s report or observations from someone who has heard them sleep.",
     min: 1,
     max: 7,
     step: 1,
@@ -995,12 +995,22 @@ export default function SymptomsForm() {
                         max={field.max}
                         step={field.step}
                         value={value}
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          const inputValue = event.target.value;
+
+                          if (inputValue === "") {
+                            updateField("Age", 0);
+                            return;
+                          }
+
+                          const cleanedValue =
+                            inputValue.replace(/^0+(?=\d)/, "");
+
                           updateField(
-                            field.feature,
-                            Number(event.target.value),
-                          )
-                        }
+                            "Age",
+                            Number(cleanedValue),
+                          );
+                        }}
                         className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                         aria-label="Age in years"
                       />
