@@ -1,4 +1,5 @@
-﻿"use client";
+﻿
+"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,12 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 
 /* ============================================================
-   CLINICAL VARIABLE DEFINITIONS
-
-   Based on:
-   ml/data/cancer patient data sets.csv
-
-   Total variables: 23
+   FIELD CONFIGURATION
    ============================================================ */
 
 type FieldConfig = {
@@ -40,10 +36,7 @@ type FieldConfig = {
 };
 
 const FIELD_CONFIG: FieldConfig[] = [
-  /* ----------------------------------------------------------
-     PERSONAL INFORMATION
-     ---------------------------------------------------------- */
-
+  // PERSONAL INFORMATION
   {
     feature: "Age",
     label: "Age",
@@ -53,260 +46,471 @@ const FIELD_CONFIG: FieldConfig[] = [
     step: 1,
     category: "Personal Information",
   },
-
   {
     feature: "Gender",
-    label: "Sex",
-    description: "Select the sex assigned on the patient's birth certificate",
+    label: "Gender",
+    description: "Select the patient's gender category used by the model.",
     min: 1,
     max: 2,
     step: 1,
     category: "Personal Information",
   },
 
-  /* ----------------------------------------------------------
-     ENVIRONMENTAL & GENETIC FACTORS
-     ---------------------------------------------------------- */
-
-  {
-    feature: "Air Pollution",
-    label: "Air Pollution Exposure",
-    description:
-      "How much the patient is exposed to polluted air, such as traffic fumes, smoke, or heavily polluted areas.",
-    min: 1,
-    max: 8,
-    step: 1,
-    category: "Environmental & Genetic Factors",
-  },
-
-  {
-    feature: "Alcohol use",
-    label: "Alcohol Consumption",
-    description:
-      "How frequently or heavily the patient consumes alcoholic drinks.",
-    min: 1,
-    max: 8,
-    step: 1,
-    category: "Environmental & Genetic Factors",
-  },
-
-  {
-    feature: "Dust Allergy",
-    label: "Dust Allergy",
-    description:
-      "How strongly the patient experiences allergy symptoms when exposed to dust.",
-    min: 1,
-    max: 8,
-    step: 1,
-    category: "Environmental & Genetic Factors",
-  },
-
-  {
-    feature: "OccuPational Hazards",
-    label: "Occupational Hazards",
-    description:
-      "How much the patient's work exposes them to dust, chemicals, smoke, asbestos, or other potentially harmful substances.",
-    min: 1,
-    max: 8,
-    step: 1,
-    category: "Environmental & Genetic Factors",
-  },
-
+  // FAMILY & MEDICAL HISTORY
   {
     feature: "Genetic Risk",
-    label: "Family/Genetic History",
-    description:
-      "Whether the patient may have an inherited or family-related tendency toward lung disease.",
+    label: "Family History / Genetic Risk",
+    description: "Family history or genetic predisposition represented by the model.",
     min: 1,
     max: 7,
     step: 1,
-    category: "Environmental & Genetic Factors",
+    category: "Family & Medical History",
   },
-
   {
     feature: "chronic Lung Disease",
     label: "Chronic Lung Disease",
-    description:
-      "The level of long-term lung problems or disease the patient has experienced.",
+    description: "History or level of chronic lung disease represented by the model.",
     min: 1,
     max: 7,
     step: 1,
-    category: "Environmental & Genetic Factors",
+    category: "Family & Medical History",
   },
 
-  /* ----------------------------------------------------------
-     LIFESTYLE & BODY FACTORS
-     ---------------------------------------------------------- */
-
-  {
-    feature: "Balanced Diet",
-    label: "Balanced Diet",
-    description:
-      "How consistently the patient's diet includes a variety of nutritious foods such as vegetables, fruits, protein, and whole grains.",
-    min: 1,
-    max: 7,
-    step: 1,
-    category: "Lifestyle & Body Factors",
-  },
-
-  {
-    feature: "Obesity",
-    label: "Obesity",
-    description:
-      "The level of excess body weight represented by this model's scoring scale.",
-    min: 1,
-    max: 7,
-    step: 1,
-    category: "Lifestyle & Body Factors",
-  },
-
+  // SMOKING HISTORY
   {
     feature: "Smoking",
     label: "Smoking History",
-    description:
-      "The patient's level of tobacco-smoking exposure based on the model's scoring scale.",
+    description: "The patient's smoking exposure based on the model's scoring scale.",
     min: 1,
     max: 8,
     step: 1,
-    category: "Lifestyle & Body Factors",
+    category: "Smoking History",
   },
-
   {
     feature: "Passive Smoker",
     label: "Secondhand Smoke Exposure",
-    description:
-      "How much the patient is exposed to tobacco smoke from other people.",
+    description: "The patient's exposure to tobacco smoke from other people.",
     min: 1,
     max: 8,
     step: 1,
-    category: "Lifestyle & Body Factors",
+    category: "Smoking History",
   },
 
+  // LIFESTYLE FACTORS
   {
-    feature: "Frequent Cold",
-    label: "Frequent Colds",
-    description:
-      "How often the patient experiences colds or repeated cold-like illnesses.",
+    feature: "Alcohol use",
+    label: "Alcohol Consumption",
+    description: "The patient's alcohol consumption based on the model's scoring scale.",
+    min: 1,
+    max: 8,
+    step: 1,
+    category: "Lifestyle Factors",
+  },
+  {
+    feature: "Balanced Diet",
+    label: "Balanced Diet",
+    description: "The patient's dietary habits represented by the model's scoring scale.",
     min: 1,
     max: 7,
     step: 1,
-    category: "Lifestyle & Body Factors",
+    category: "Lifestyle Factors",
   },
-
   {
-    feature: "Snoring",
-    label: "Snoring",
-    description:
-      "How frequently or severely the patient snores while sleeping.",
+    feature: "Obesity",
+    label: "Obesity",
+    description: "The patient's obesity-related score based on the model.",
     min: 1,
     max: 7,
     step: 1,
-    category: "Lifestyle & Body Factors",
+    category: "Lifestyle Factors",
   },
 
-  /* ----------------------------------------------------------
-     CLINICAL SYMPTOMS
-     ---------------------------------------------------------- */
+  // ENVIRONMENTAL & OCCUPATIONAL EXPOSURE
+  {
+    feature: "Air Pollution",
+    label: "Air Pollution Exposure",
+    description: "Exposure to polluted air, smoke, traffic fumes, or other airborne pollutants.",
+    min: 1,
+    max: 8,
+    step: 1,
+    category: "Environmental & Occupational Exposure",
+  },
+  {
+    feature: "Dust Allergy",
+    label: "Dust Allergy",
+    description: "The patient's dust allergy score based on the model.",
+    min: 1,
+    max: 8,
+    step: 1,
+    category: "Environmental & Occupational Exposure",
+  },
+  {
+    feature: "OccuPational Hazards",
+    label: "Occupational Hazards",
+    description: "Exposure to potentially harmful substances in the workplace.",
+    min: 1,
+    max: 8,
+    step: 1,
+    category: "Environmental & Occupational Exposure",
+  },
 
+  // MEDICAL SYMPTOMS
   {
     feature: "Chest Pain",
     label: "Chest Pain",
-    description:
-      "How often or severely the patient experiences pain or discomfort in their chest.",
+    description: "The patient's chest pain score based on the model.",
     min: 1,
     max: 9,
     step: 1,
-    category: "Clinical Symptoms",
+    category: "Medical Symptoms",
   },
-
   {
     feature: "Coughing of Blood",
     label: "Coughing Up Blood",
-    description:
-      "Whether the patient has noticed blood when coughing. Use the scale provided by the model.",
+    description: "Whether and to what extent the patient experiences coughing up blood, as represented by the model's scale.",
     min: 1,
     max: 9,
     step: 1,
-    category: "Clinical Symptoms",
+    category: "Medical Symptoms",
   },
-
   {
     feature: "Fatigue",
     label: "Fatigue",
-    description:
-      "How often or severely the patient experiences unusual tiredness or lack of energy.",
+    description: "The patient's fatigue score based on the model.",
     min: 1,
     max: 9,
     step: 1,
-    category: "Clinical Symptoms",
+    category: "Medical Symptoms",
   },
-
   {
     feature: "Weight Loss",
-    label: "Unexplained Weight Loss",
-    description:
-      "The level of unexpected weight loss that the patient has experienced.",
+    label: "Weight Loss",
+    description: "The patient's weight loss score based on the model.",
     min: 1,
     max: 8,
     step: 1,
-    category: "Clinical Symptoms",
+    category: "Medical Symptoms",
   },
-
   {
     feature: "Shortness of Breath",
     label: "Shortness of Breath",
-    description:
-      "How often or severely the patient has difficulty breathing or feels breathless.",
+    description: "The patient's breathing difficulty score based on the model.",
     min: 1,
     max: 9,
     step: 1,
-    category: "Clinical Symptoms",
+    category: "Medical Symptoms",
   },
-
   {
     feature: "Wheezing",
     label: "Wheezing",
-    description:
-      "How often the patient experiences a high-pitched whistling sound when breathing.",
+    description: "The patient's wheezing score based on the model.",
     min: 1,
     max: 8,
     step: 1,
-    category: "Clinical Symptoms",
+    category: "Medical Symptoms",
   },
-
   {
     feature: "Swallowing Difficulty",
     label: "Difficulty Swallowing",
-    description:
-      "How much difficulty the patient experiences when swallowing food or liquids.",
+    description: "The patient's swallowing difficulty score based on the model.",
     min: 1,
     max: 8,
     step: 1,
-    category: "Clinical Symptoms",
+    category: "Medical Symptoms",
   },
-
   {
     feature: "Clubbing of Finger Nails",
-    label: "Fingernail Changes",
-    description:
-      "The degree of rounded or enlarged fingertips/fingernails represented by the model's scale.",
+    label: "Clubbing of Fingernails",
+    description: "The patient's fingernail clubbing score based on the model.",
     min: 1,
     max: 9,
     step: 1,
-    category: "Clinical Symptoms",
+    category: "Medical Symptoms",
   },
-
   {
     feature: "Dry Cough",
     label: "Dry Cough",
-    description:
-      "How often the patient experiences a cough that does not produce mucus or phlegm.",
+    description: "The patient's dry cough score based on the model.",
     min: 1,
     max: 7,
     step: 1,
-    category: "Clinical Symptoms",
+    category: "Medical Symptoms",
+  },
+  {
+    feature: "Frequent Cold",
+    label: "Frequent Colds",
+    description: "The patient's frequent cold score based on the model.",
+    min: 1,
+    max: 7,
+    step: 1,
+    category: "Medical Symptoms",
+  },
+  {
+    feature: "Snoring",
+    label: "Snoring",
+    description: "The patient's snoring score based on the model.",
+    min: 1,
+    max: 7,
+    step: 1,
+    category: "Medical Symptoms",
   },
 ];
+
+/* ============================================================
+   SCALE INTERPRETATIONS
+   ============================================================ */
+
+function getScaleLabels(
+  feature: ClinicalFeature,
+  max: number,
+): string[] {
+  const labelsByFeature: Partial<
+    Record<ClinicalFeature, string[]>
+  > = {
+    "Air Pollution": [
+      "No exposure",
+      "Very low exposure",
+      "Low exposure",
+      "Mild exposure",
+      "Moderate exposure",
+      "High exposure",
+      "Very high exposure",
+      "Extremely high exposure",
+    ],
+
+    "Alcohol use": [
+      "Never",
+      "Very rarely",
+      "Rarely",
+      "Occasionally",
+      "Sometimes",
+      "Often",
+      "Very often",
+      "Always / daily",
+    ],
+
+    "Dust Allergy": [
+      "No symptoms",
+      "Very mild",
+      "Mild",
+      "Mild to moderate",
+      "Moderate",
+      "Moderately severe",
+      "Severe",
+      "Very severe",
+    ],
+
+    "OccuPational Hazards": [
+      "No exposure",
+      "Very low exposure",
+      "Low exposure",
+      "Mild exposure",
+      "Moderate exposure",
+      "High exposure",
+      "Very high exposure",
+      "Extremely high exposure",
+    ],
+
+    "Genetic Risk": [
+      "No known family history",
+      "Very low",
+      "Low",
+      "Somewhat elevated",
+      "Moderate",
+      "High",
+      "Very high",
+    ],
+
+    "chronic Lung Disease": [
+      "No known history",
+      "Very limited history",
+      "Low level",
+      "Mild",
+      "Moderate",
+      "Severe",
+      "Very severe",
+    ],
+
+    "Balanced Diet": [
+      "Not balanced",
+      "Slightly balanced",
+      "Somewhat balanced",
+      "Moderately balanced",
+      "Mostly balanced",
+      "Well balanced",
+      "Very well balanced",
+    ],
+
+    Obesity: [
+      "Lowest recorded level",
+      "Very low level",
+      "Low level",
+      "Moderate level",
+      "Elevated level",
+      "High level",
+      "Highest recorded level",
+    ],
+
+    Smoking: [
+      "Never",
+      "Very rarely",
+      "Rarely",
+      "Occasionally",
+      "Sometimes",
+      "Often",
+      "Very often",
+      "Very frequently",
+    ],
+
+    "Passive Smoker": [
+      "No secondhand exposure",
+      "Very rare exposure",
+      "Rare exposure",
+      "Occasional exposure",
+      "Sometimes exposed",
+      "Frequent exposure",
+      "Very frequent exposure",
+      "Constant / near-constant exposure",
+    ],
+
+    "Frequent Cold": [
+      "Never",
+      "Very rarely",
+      "Rarely",
+      "Occasionally",
+      "Sometimes",
+      "Often",
+      "Very often",
+    ],
+
+    Snoring: [
+      "Never",
+      "Very rarely",
+      "Rarely",
+      "Occasionally",
+      "Sometimes",
+      "Often",
+      "Very often",
+    ],
+
+    "Chest Pain": [
+      "Never",
+      "Very mild / rare",
+      "Mild",
+      "Mild to moderate",
+      "Moderate",
+      "Moderately severe",
+      "Severe",
+      "Very severe",
+      "Extremely severe",
+    ],
+
+    "Coughing of Blood": [
+      "Not present",
+      "Very slight / rare",
+      "Slight",
+      "Mild",
+      "Mild to moderate",
+      "Moderate",
+      "Moderately severe",
+      "Severe",
+      "Very severe",
+    ],
+
+    Fatigue: [
+      "Never",
+      "Very mild / rare",
+      "Mild",
+      "Mild to moderate",
+      "Moderate",
+      "Moderately severe",
+      "Severe",
+      "Very severe",
+      "Extremely severe",
+    ],
+
+    "Weight Loss": [
+      "None",
+      "Very slight",
+      "Slight",
+      "Mild",
+      "Mild to moderate",
+      "Moderate",
+      "Significant",
+      "Very significant",
+    ],
+
+    "Shortness of Breath": [
+      "Never",
+      "Very mild / rare",
+      "Mild",
+      "Mild to moderate",
+      "Moderate",
+      "Moderately severe",
+      "Severe",
+      "Very severe",
+      "Extremely severe",
+    ],
+
+    Wheezing: [
+      "Never",
+      "Very rarely",
+      "Rarely",
+      "Occasionally",
+      "Sometimes",
+      "Often",
+      "Very often",
+      "Almost always",
+    ],
+
+    "Swallowing Difficulty": [
+      "No difficulty",
+      "Very slight difficulty",
+      "Slight difficulty",
+      "Mild difficulty",
+      "Mild to moderate difficulty",
+      "Moderate difficulty",
+      "Severe difficulty",
+      "Very severe difficulty",
+    ],
+
+    "Clubbing of Finger Nails": [
+      "Not present",
+      "Very slight",
+      "Slight",
+      "Mild",
+      "Mild to moderate",
+      "Moderate",
+      "Moderately pronounced",
+      "Pronounced",
+      "Very pronounced",
+    ],
+
+    "Dry Cough": [
+      "Never",
+      "Very rarely",
+      "Rarely",
+      "Occasionally",
+      "Sometimes",
+      "Often",
+      "Very often",
+    ],
+  };
+
+  const labels = labelsByFeature[feature];
+
+  if (!labels) {
+    return Array.from(
+      { length: max },
+      (_, index) => `Level ${index + 1}`,
+    );
+  }
+
+  return Array.from(
+    { length: max },
+    (_, index) => labels[index] ?? `Level ${index + 1}`,
+  );
+}
 
 /* ============================================================
    CATEGORIES
@@ -314,9 +518,11 @@ const FIELD_CONFIG: FieldConfig[] = [
 
 const CATEGORIES = [
   "Personal Information",
-  "Environmental & Genetic Factors",
-  "Lifestyle & Body Factors",
-  "Clinical Symptoms",
+  "Family & Medical History",
+  "Smoking History",
+  "Lifestyle Factors",
+  "Environmental & Occupational Exposure",
+  "Medical Symptoms",
 ];
 
 /* ============================================================
@@ -362,10 +568,8 @@ function convertRiskLevel(
   switch (risk) {
     case "LOW":
       return "low";
-
     case "MODERATE":
       return "moderate";
-
     case "HIGH":
       return "high";
   }
@@ -381,10 +585,8 @@ function makeSummary(
     return (
       `The clinical model estimated a high-risk category with ` +
       `${percentage}% model probability for the predicted class. ` +
-      `This result is intended to support professional screening and ` +
-      `clinical decision-making and is not a diagnosis. The result should ` +
-      `be interpreted alongside relevant clinical information and ` +
-      `professional medical judgment.`
+      `This result supports professional screening and clinical ` +
+      `decision-making and is not a diagnosis.`
     );
   }
 
@@ -392,20 +594,16 @@ function makeSummary(
     return (
       `The clinical model estimated a moderate-risk category with ` +
       `${percentage}% model probability for the predicted class. ` +
-      `This result is intended to support professional screening and ` +
-      `clinical decision-making and is not a diagnosis. The result should ` +
-      `be interpreted alongside relevant clinical information and ` +
-      `professional medical judgment.`
+      `This result supports professional screening and clinical ` +
+      `decision-making and is not a diagnosis.`
     );
   }
 
   return (
     `The clinical model estimated a low-risk category with ` +
     `${percentage}% model probability for the predicted class. ` +
-    `This result is intended to support professional screening and ` +
-    `clinical decision-making and is not a diagnosis. The result should ` +
-    `be interpreted alongside relevant clinical information and ` +
-    `professional medical judgment.`
+    `This result supports professional screening and clinical ` +
+    `decision-making and is not a diagnosis.`
   );
 }
 
@@ -454,13 +652,7 @@ function buildFactors(
 }
 
 /* ============================================================
-   COMPONENT
-
-   IMPORTANT:
-   AppShell is NOT used here.
-
-   app/symptoms/page.tsx already wraps this component with
-   <AppShell>. Keeping AppShell here would create two headers.
+   MAIN COMPONENT
    ============================================================ */
 
 export default function SymptomsForm() {
@@ -473,9 +665,7 @@ export default function SymptomsForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  /* ----------------------------------------------------------
-     UPDATE FIELD
-     ---------------------------------------------------------- */
+  /* UPDATE FIELD */
 
   const updateField = (
     feature: ClinicalFeature,
@@ -489,18 +679,14 @@ export default function SymptomsForm() {
     setError("");
   };
 
-  /* ----------------------------------------------------------
-     RESET
-     ---------------------------------------------------------- */
+  /* RESET FORM */
 
   const handleReset = () => {
     setForm({ ...DEFAULT_VALUES });
     setError("");
   };
 
-  /* ----------------------------------------------------------
-     VALIDATE
-     ---------------------------------------------------------- */
+  /* VALIDATION */
 
   const validateForm = (): string | null => {
     for (const feature of CLINICAL_FEATURES) {
@@ -532,28 +718,22 @@ export default function SymptomsForm() {
         );
       }
 
-      if (
-        !Number.isInteger(value)
-      ) {
+      if (!Number.isInteger(value)) {
         return `${config.label} must be a whole number.`;
       }
     }
 
     if (form.Gender !== 1 && form.Gender !== 2) {
-      return "Please select a valid sex.";
+      return "Please select a valid gender.";
     }
 
     return null;
   };
 
-  /* ----------------------------------------------------------
-     SUBMIT TO API
-     ---------------------------------------------------------- */
+  /* SUBMIT PREDICTION */
 
   const handleSubmit = async () => {
-    if (loading) {
-      return;
-    }
+    if (loading) return;
 
     setError("");
 
@@ -623,10 +803,6 @@ export default function SymptomsForm() {
           model: string;
         };
 
-      /* --------------------------------------------------------
-         CONVERT API RESULT TO APP RESULT FORMAT
-         -------------------------------------------------------- */
-
       const riskLevel = convertRiskLevel(
         clinicalResult.risk,
       );
@@ -650,28 +826,14 @@ export default function SymptomsForm() {
         type: "symptoms",
       };
 
-      /* --------------------------------------------------------
-         SAVE TO APP CONTEXT
-         -------------------------------------------------------- */
-
       if (user) {
         saveResult(result);
       }
-
-      /* --------------------------------------------------------
-         SAVE RESULT FOR /results
-         -------------------------------------------------------- */
 
       sessionStorage.setItem(
         "conan_result",
         JSON.stringify(result),
       );
-
-      /* --------------------------------------------------------
-         SAVE RAW CLINICAL MODEL RESULT
-
-         This can later be used by the combined model.
-         -------------------------------------------------------- */
 
       sessionStorage.setItem(
         "conan_clinical_result",
@@ -681,11 +843,8 @@ export default function SymptomsForm() {
         }),
       );
 
-      /* --------------------------------------------------------
-         GO TO RESULTS
-         -------------------------------------------------------- */
-
       router.push("/results");
+
     } catch (err) {
       console.error(
         "Clinical risk prediction error:",
@@ -697,21 +856,20 @@ export default function SymptomsForm() {
           ? err.message
           : "Unable to calculate clinical risk.",
       );
+
     } finally {
       setLoading(false);
     }
   };
 
   /* ============================================================
-     RENDER
+     USER INTERFACE
      ============================================================ */
 
   return (
     <div className="space-y-6 animate-fadeIn">
 
-      {/* --------------------------------------------------------
-          HEADER
-          -------------------------------------------------------- */}
+      {/* HEADER */}
 
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center">
@@ -720,67 +878,54 @@ export default function SymptomsForm() {
 
         <div>
           <h1 className="text-xl font-bold text-slate-800">
-           Clinical Data Risk Assessment
+            Clinical Data Risk Assessment
           </h1>
 
           <p className="text-sm text-slate-500">
-            Answer the questions below about patient health,
-            lifestyle, environment, and symptoms to calculate the probability of lung cancer.
+            Complete the patient's clinical information
+            to calculate the estimated lung cancer risk.
           </p>
         </div>
       </div>
 
-      {/* --------------------------------------------------------
-          DISCLAIMER
-          -------------------------------------------------------- */}
+      {/* DISCLAIMER */}
 
       <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-start gap-2">
         <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
 
         <p className="text-xs text-amber-800">
-          This assessment is for{" "}
-          <strong>
-            screening and awareness only.
-          </strong>
-          It is not a medical diagnosis. It should be interpreted 
-          alongside relevant clinical findings and professional medical judgment.
+          This assessment is intended to support
+          professional screening and clinical decision-making.
+          It is not a medical diagnosis and should not replace
+          professional medical judgment.
         </p>
       </div>
 
-      {/* --------------------------------------------------------
-          MODEL INFORMATION
-          -------------------------------------------------------- */}
+      {/* MODEL INFORMATION */}
 
       <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
         <p className="text-xs text-blue-800">
           <strong>CONAN Clinical Model:</strong>{" "}
-          This assessment uses 23 clinical and
-          clinical variables to estimate a
-          Low, Moderate, or High risk category.
+          This assessment uses 23 clinical variables to
+          estimate a Low, Moderate, or High risk category.
         </p>
       </div>
 
-      {/* --------------------------------------------------------
-          SCALE EXPLANATION
-          -------------------------------------------------------- */}
+      {/* INSTRUCTIONS */}
 
       <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
         <p className="text-xs text-slate-600">
           <strong className="text-slate-700">
-            How to use the scale:
+            Instructions:
           </strong>{" "}
-          Move each slider to the value that best
-          matches the patient's health background or experience.
-          The numbers correspond to the scoring system
-          used by the CONAN clinical model and are{" "}
-          <strong>not percentages</strong> or direct
-          cancer probabilities.
+          Select the checkbox that best represents the
+          patient's reported history or condition for each
+          variable. Only one option can be selected per
+          variable. Age should be entered in years.
         </p>
       </div>
 
-      {/* --------------------------------------------------------
-          CATEGORIES
-          -------------------------------------------------------- */}
+      {/* CATEGORIZED FORM */}
 
       {CATEGORIES.map((category) => {
         const fields = FIELD_CONFIG.filter(
@@ -788,44 +933,41 @@ export default function SymptomsForm() {
         );
 
         return (
-          <div
+          <section
             key={category}
             className="bg-white border border-slate-200 rounded-2xl p-5"
           >
-            <h2 className="text-sm font-semibold text-slate-700 mb-4 pb-2 border-b border-slate-100">
+
+            {/* CATEGORY TITLE */}
+
+            <h2 className="text-sm font-bold text-slate-800 mb-4 pb-3 border-b border-slate-100">
               {category}
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
               {fields.map((field) => {
-                const value =
-                  form[field.feature];
+                const value = form[field.feature];
 
                 return (
                   <div
                     key={field.feature}
                     className="rounded-xl border border-slate-200 bg-slate-50 p-4"
                   >
-                    {/* LABEL */}
 
-                    <div className="flex items-start justify-between gap-3 mb-2">
-                      <div>
-                        <label
-                          htmlFor={`clinical-${field.feature}`}
-                          className="block text-sm font-semibold text-slate-700"
-                        >
-                          {field.label}
-                        </label>
+                    {/* FIELD LABEL */}
 
-                        <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                          {field.description}
-                        </p>
-                      </div>
+                    <div className="mb-3">
+                      <label
+                        htmlFor={`clinical-${field.feature}`}
+                        className="block text-sm font-semibold text-slate-700"
+                      >
+                        {field.label}
+                      </label>
 
-                      <span className="min-w-10 text-center px-2 py-1 rounded-lg bg-blue-100 text-blue-700 text-sm font-bold">
-                        {value}
-                      </span>
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                        {field.description}
+                      </p>
                     </div>
 
                     {/* GENDER */}
@@ -837,68 +979,94 @@ export default function SymptomsForm() {
                         onChange={(event) =>
                           updateField(
                             field.feature,
-                            Number(
-                              event.target.value,
-                            ),
+                            Number(event.target.value),
                           )
                         }
                         className="w-full px-3 py-2 text-sm text-slate-700 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                       >
-                        <option value={1}>
-                          Male
-                        </option>
-
-                        <option value={2}>
-                          Female
-                        </option>
+                        <option value={1}>Male</option>
+                        <option value={2}>Female</option>
                       </select>
+                    ) : field.feature === "Age" ? (
+                      <input
+                        id={`clinical-${field.feature}`}
+                        type="number"
+                        min={field.min}
+                        max={field.max}
+                        step={field.step}
+                        value={value}
+                        onChange={(event) =>
+                          updateField(
+                            field.feature,
+                            Number(event.target.value),
+                          )
+                        }
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        aria-label="Age in years"
+                      />
                     ) : (
-                      <>
-                        {/* SLIDER */}
 
-                        <input
-                          id={`clinical-${field.feature}`}
-                          type="range"
-                          min={field.min}
-                          max={field.max}
-                          step={field.step}
-                          value={value}
-                          onChange={(event) =>
-                            updateField(
-                              field.feature,
-                              Number(
-                                event.target.value,
-                              ),
-                            )
-                          }
-                          className="w-full accent-blue-600 cursor-pointer"
-                          aria-label={field.label}
-                        />
+                      /* VERTICAL CHECKBOX LIST */
 
-                        {/* RANGE */}
+                      <div className="flex flex-col gap-2">
+                        {getScaleLabels(
+                          field.feature,
+                          field.max,
+                        ).map((interpretation, index) => {
+                          const optionValue =
+                            field.min + index;
 
-                        <div className="flex justify-between text-[10px] text-slate-400 mt-1">
-                          <span>
-                            {field.min}
-                          </span>
+                          const selected =
+                            value === optionValue;
 
-                          <span>
-                            {field.max}
-                          </span>
-                        </div>
-                      </>
+                          return (
+                            <label
+                              key={optionValue}
+                              className={cn(
+                                "flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors",
+                                selected
+                                  ? "border-blue-500 bg-blue-50"
+                                  : "border-slate-200 bg-white hover:bg-slate-50",
+                              )}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={selected}
+                                onChange={() =>
+                                  updateField(
+                                    field.feature,
+                                    optionValue,
+                                  )
+                                }
+                                className="h-5 w-5 shrink-0 accent-blue-600 cursor-pointer"
+                              />
+
+                              <span
+                                className={cn(
+                                  "text-sm",
+                                  selected
+                                    ? "font-semibold text-blue-700"
+                                    : "text-slate-700",
+                                )}
+                              >
+                                {interpretation}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
                     )}
+
                   </div>
                 );
               })}
+
             </div>
-          </div>
+          </section>
         );
       })}
 
-      {/* --------------------------------------------------------
-          ERROR
-          -------------------------------------------------------- */}
+      {/* ERROR MESSAGE */}
 
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
@@ -908,21 +1076,18 @@ export default function SymptomsForm() {
         </div>
       )}
 
-      {/* --------------------------------------------------------
-          ACTIONS
-          -------------------------------------------------------- */}
+      {/* SUBMISSION SECTION */}
 
       <div className="bg-white border border-slate-200 rounded-2xl p-5">
 
         <div className="flex items-center justify-between mb-4">
           <div>
             <p className="text-sm font-semibold text-slate-700">
-              Assessment Complete
+              Clinical Assessment
             </p>
 
             <p className="text-xs text-slate-500 mt-1">
-              All 23 clinical variables are included
-              in the prediction.
+              Review the information before proceeding.
             </p>
           </div>
 
@@ -939,14 +1104,7 @@ export default function SymptomsForm() {
 
         {!user && (
           <p className="text-xs text-slate-500 mb-3">
-            ðŸ’¡{" "}
-            <a
-              href="/login"
-              className="text-blue-600 underline"
-            >
-              Sign in
-            </a>{" "}
-            to save and track your results over time.
+            Sign in to save and track your results over time.
           </p>
         )}
 
@@ -974,6 +1132,7 @@ export default function SymptomsForm() {
           )}
         </button>
       </div>
+
     </div>
   );
 }
