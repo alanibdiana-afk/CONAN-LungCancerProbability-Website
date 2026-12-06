@@ -109,26 +109,21 @@ type ImagingExplainability = {
 
 type ImagingApiResponse = {
   success?: boolean;
-
   input_valid?: boolean;
-
   error_type?: string;
-
   message?: string;
-
   error?: string;
-
   detail?: string;
-
   probability?: number;
-
   probability_percent?: number;
-
   risk_level?: ImagingRiskLevel;
-
   model_finding?: ImagingModelFinding;
-
   explainability?: ImagingExplainability;
+
+  // NIH model findings
+  nih_findings?: Record<string, number> | null;
+  nih_findings_note?: string;
+  nih_model_loaded?: boolean;
 };
 
 // ============================================================
@@ -742,35 +737,35 @@ export default function ImagingForm() {
       // 3. READ RESPONSE
       // ======================================================
 
-      const data =
-        await readJson<
-          ImagingApiResponse
-        >(
-          response,
-        );
+      const data = await readJson<ImagingApiResponse>(response);
 
+      console.log("[CONAN NIH CHECK]", {
+        loaded: data.nih_model_loaded,
+        findings: data.nih_findings,
+        note: data.nih_findings_note,
+      });
 
-      console.log(
-        "[CONAN imaging] API response:",
-        data,
-      );
+      console.log("[CONAN imaging] API response:", data);
+
+      console.log("[CONAN NIH CHECK]", {
+        loaded: data.nih_model_loaded,
+        findings: data.nih_findings,
+        note: data.nih_findings_note,
+      });
 
       // ======================================================
       // 4. HTTP ERROR
       // ======================================================
 
-      if (
-        !response.ok
-      ) {
-
+      if (!response.ok) {
         throw new Error(
-          data.error ||
-            data.detail ||
+          data.detail ||
+            data.error ||
             data.message ||
-            `Imaging request failed with HTTP ${response.status}.`,
+            `Imaging request failed with HTTP ${response.status}.`
         );
       }
-
+      
       // ======================================================
       // 5. INPUT VALIDATION
       // ======================================================
@@ -1006,111 +1001,100 @@ export default function ImagingForm() {
       }
 
       // ======================================================
-      // 16. SAVE SMALL IMAGING RESULT TO SESSION STORAGE
+      // 16. SAVE IMAGING RESULT INCLUDING NIH FINDINGS
       // ======================================================
       //
-      // IMPORTANT:
-      //
-      // Do NOT put explainability.heatmap here.
-      //
-      // Only the small metadata is stored.
+      // The heatmap stays in IndexedDB.
+      // NIH findings and other small metadata go to sessionStorage.
       // ======================================================
 
-      const explainabilityMetadata =
-        explainability
-          ? {
-
-              method:
-                explainability.method,
-
-              attention_region:
-                explainability.attention_region,
-
-              interpretation:
-                explainability.interpretation,
-
-              warning:
-                explainability.warning,
-
-              hasHeatmap:
-                Boolean(
-                  heatmap,
-                ),
-
-            }
-          : null;
-
+      // Prepare small explainability metadata.
+      // Keep the large Base64 heatmap in IndexedDB only.
+      const explainabilityMetadata = explainability
+        ? {
+            method: explainability.method,
+            attention_region: explainability.attention_region,
+            interpretation: explainability.interpretation,
+            warning: explainability.warning,
+            hasHeatmap: Boolean(explainability.heatmap),
+          }
+        : null;
 
       const completeImagingResult = {
+        probability: probability,
 
-        probability:
-          probability,
+        probabilityPercent: probabilityPercent,
 
-        probabilityPercent:
-          probabilityPercent,
-
-        riskLevel:
-          riskLevel,
+        riskLevel: riskLevel,
 
         thresholds: {
-
-          low:
-            LOW_THRESHOLD,
-
-          high:
-            HIGH_THRESHOLD,
-
+          low: LOW_THRESHOLD,
+          high: HIGH_THRESHOLD,
         },
 
-        fileName:
-          file.name,
+        fileName: file.name,
 
-        modelFinding:
-          modelFinding,
+        modelFinding: modelFinding,
 
-        explainability:
-          explainabilityMetadata,
+        explainability: explainabilityMetadata,
 
+        // NIH 14-label model results
+        nihFindings:
+          data.nih_findings ?? null,
+
+        nihFindingsNote:
+          data.nih_findings_note ?? null,
+
+        nihModelLoaded:
+          data.nih_model_loaded ?? false,
       };
 
+      console.log(
+        "[CONAN imaging] NIH model response:",
+        {
+          nih_model_loaded: data.nih_model_loaded,
+          nih_findings: data.nih_findings,
+          nih_findings_note: data.nih_findings_note,
+        }
+      );
 
       sessionStorage.setItem(
         "conan_imaging_result",
-
-        JSON.stringify(
-          completeImagingResult,
-        ),
+        JSON.stringify(completeImagingResult)
       );
 
       // ======================================================
       // 17. SAVE RAW MODEL OUTPUT
       // ======================================================
       //
-      // Again, the large heatmap is excluded.
+      // Keep the original API field names for debugging.
+      // The large Grad-CAM heatmap remains excluded.
       // ======================================================
 
       sessionStorage.setItem(
         "conan_imaging_model_output",
-
         JSON.stringify({
-
-          probability:
-            probability,
+          probability: probability,
 
           probability_percent:
-            data.probability_percent ??
-            probabilityPercent,
+            data.probability_percent ?? probabilityPercent,
 
-          risk_level:
-            riskLevel,
+          risk_level: riskLevel,
 
-          model_finding:
-            modelFinding,
+          model_finding: modelFinding,
 
-          explainability:
-            explainabilityMetadata,
+          explainability: explainabilityMetadata,
 
-        }),
+          // NIH model output
+          nih_findings:
+            data.nih_findings ?? null,
+
+          nih_findings_note:
+            data.nih_findings_note ?? null,
+
+          nih_model_loaded:
+            data.nih_model_loaded ?? false,
+        })
       );
 
       // ======================================================

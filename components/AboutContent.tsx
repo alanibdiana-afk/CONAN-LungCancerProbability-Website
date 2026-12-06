@@ -123,14 +123,14 @@ export default function AboutContent() {
 
             </div>
 
-            <p className="max-w-xl text-sm leading-relaxed text-blue-100 md:text-base">
+            <p className="max-w-xl text-sm leading-relaxed text-white-125 md:text-base">
               Learn how CONAN uses clinical information and chest X-ray data to generate 
               an estimated lung cancer risk assessment.
             </p>
 
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/90">
-              CONAN has three main parts: a Clinical Risk Model, an Imaging
-              Risk Model, and a Combined Risk Model. Each part has a different
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-white-125">
+              CONAN has three main parts: a Clinical Risk Assessment, a Chest X-ray
+              Analysis, and a Combined Risk Assessment. Each part has a different
               job and the combined model brings the two individual assessments
               together.
             </p>
@@ -138,9 +138,9 @@ export default function AboutContent() {
             <div className="mt-5 flex flex-wrap gap-2">
 
               {[
-                "Clinical Risk",
-                "Imaging Risk",
-                "Combined Risk",
+                "Clinical Risk Assessment",
+                "Chest X-ray Analysis",
+                "Combined Risk Assessment",
                 "Screening Support",
               ].map((tag) => (
                 <span
@@ -282,7 +282,7 @@ export default function AboutContent() {
             </h2>
 
             <p className="text-sm text-slate-500">
-              A simple overview of the three-part system
+              A simple overview of the system
             </p>
           </div>
 
@@ -293,11 +293,11 @@ export default function AboutContent() {
           <div className="rounded-xl border border-purple-200 bg-purple-50 p-4">
 
             <p className="text-xs font-bold uppercase tracking-wide text-purple-700">
-              STEP 1
+              OPTION 1
             </p>
 
             <h3 className="mt-1 text-sm font-bold text-slate-800">
-              Clinical Risk
+              Clinical Risk Assessment
             </h3>
 
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
@@ -312,11 +312,11 @@ export default function AboutContent() {
           <div className="rounded-xl border border-teal-200 bg-teal-50 p-4">
 
             <p className="text-xs font-bold uppercase tracking-wide text-teal-700">
-              STEP 2
+              OPTION 2
             </p>
 
             <h3 className="mt-1 text-sm font-bold text-slate-800">
-              Imaging Risk
+              Chest X-ray Analysis
             </h3>
 
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
@@ -330,11 +330,11 @@ export default function AboutContent() {
           <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4">
 
             <p className="text-xs font-bold uppercase tracking-wide text-indigo-700">
-              STEP 3
+              OPTION 3
             </p>
 
             <h3 className="mt-1 text-sm font-bold text-slate-800">
-              Combined Risk
+              Combined Risk Assessment
             </h3>
 
             <p className="mt-2 text-sm leading-relaxed text-slate-600">

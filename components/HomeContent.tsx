@@ -238,8 +238,8 @@ export default function HomeContent() {
             <img
               src="/logo.png"
               alt="CONAN logo"
-              width={540}
-              height={540}
+              width={640}
+              height={740}
               className="
                 relative
                 z-10
@@ -387,7 +387,7 @@ export default function HomeContent() {
             </p>
 
             <p className="text-xs text-slate-500">
-              Prediction methodology
+              Prediction Overview
             </p>
           </div>
 

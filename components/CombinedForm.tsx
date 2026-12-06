@@ -93,6 +93,12 @@ type ImagingApiResponse = {
     warning?: string;
     attention_region?: unknown;
   };
+
+  // NIH model findings
+  nih_findings?: Record<string, number> | null;
+  nih_findings_note?: string;
+  nih_model_loaded?: boolean;
+
 };
 
 type FusionResponse = {
@@ -1401,8 +1407,22 @@ export default function CombinedForm() {
               imagingData.model_finding ??
               null,
 
+            // NIH chest X-ray findings
+            nihFindings:
+              imagingData.nih_findings ??
+              null,
+
+            nihFindingsNote:
+              imagingData.nih_findings_note ??
+              null,
+
+            nihModelLoaded:
+              imagingData.nih_model_loaded ??
+              false,
+
             explainability:
               imagingExplainability,
+
           }),
         );
 

@@ -31,6 +31,18 @@ import {
 
 type RiskLevel = "low" | "moderate" | "high";
 
+type NihFindings = Record<string, number>;
+
+type NihFields = {
+  nihFindings?: NihFindings | null;
+  nihFindingsNote?: string | null;
+  nihModelLoaded?: boolean;
+
+  nih_findings?: NihFindings | null;
+  nih_findings_note?: string | null;
+  nih_model_loaded?: boolean;
+};
+
 type ModelFinding = {
   type?: string;
   label?: string;
@@ -47,13 +59,11 @@ type Explainability = {
   heatmap?: string;
   interpretation?: string;
   warning?: string;
-
   attention_region?: {
     region_name?: string;
     concentration?: number;
     centroid_x?: number;
     centroid_y?: number;
-
     bounding_box?: {
       x_min?: number;
       y_min?: number;
@@ -63,49 +73,45 @@ type Explainability = {
   };
 };
 
-type ExtendedPredictionResult = PredictionResult & {
-  clinicalInput?: Record<string, unknown>;
+type ExtendedPredictionResult = PredictionResult &
+  NihFields & {
+    clinicalInput?: Record<string, unknown>;
 
-  clinicalProbabilities?: {
-    low?: number;
-    moderate?: number;
-    high?: number;
+    clinicalProbabilities?: {
+      low?: number;
+      moderate?: number;
+      high?: number;
+    };
+
+    imagingProbability?: number;
+    imagingRiskLevel?: RiskLevel;
+
+    imagingDistribution?: {
+      low?: number;
+      moderate?: number;
+      high?: number;
+    };
+
+    finalProbabilities?: {
+      low?: number;
+      moderate?: number;
+      high?: number;
+    };
+
+    fusionWeights?: {
+      clinical?: number;
+      imaging?: number;
+    };
+
+    finalProbability?: number;
+    finalProbabilityPercent?: number;
+    fileName?: string;
+    explainability?: Explainability;
+    modelFinding?: ModelFinding;
   };
-
-  imagingProbability?: number;
-
-  imagingRiskLevel?: RiskLevel;
-
-  imagingDistribution?: {
-    low?: number;
-    moderate?: number;
-    high?: number;
-  };
-
-  finalProbabilities?: {
-    low?: number;
-    moderate?: number;
-    high?: number;
-  };
-
-  fusionWeights?: {
-    clinical?: number;
-    imaging?: number;
-  };
-
-  finalProbability?: number;
-  finalProbabilityPercent?: number;
-
-  fileName?: string;
-
-  explainability?: Explainability;
-
-  modelFinding?: ModelFinding;
-};
 
 type ClinicalStoredResult = {
   patient?: Record<string, unknown>;
-
   prediction?: {
     risk?: string;
     probability?: number;
@@ -115,11 +121,10 @@ type ClinicalStoredResult = {
   };
 };
 
-type ImagingStoredResult = {
+type ImagingStoredResult = NihFields & {
   probability?: number;
   probabilityPercent?: number;
   riskLevel?: RiskLevel;
-
   fileName?: string;
 
   thresholds?: {
@@ -128,36 +133,12 @@ type ImagingStoredResult = {
   };
 
   modelFinding?: ModelFinding;
-
   explainability?: Explainability;
-};
-
-type CombinedStoredResult = {
-  patient?: Record<string, unknown>;
-
-  clinical?: unknown;
-
-  clinicalDistribution?: {
-    low?: number;
-    moderate?: number;
-    high?: number;
-  };
-
-  imaging?: {
-    probability?: number;
-    riskLevel?: RiskLevel;
-    modelFinding?: ModelFinding;
-    explainability?: Explainability;
-    fileName?: string;
-  };
-
-  fusion?: FusionStoredResult;
 };
 
 type FusionStoredResult = {
   clinicalProbability?: number;
   imagingProbability?: number;
-
   combinedProbability?: number;
   combinedProbabilityPercent?: number;
 
@@ -182,7 +163,6 @@ type FusionStoredResult = {
   };
 
   riskLevel?: RiskLevel;
-
   finalProbability?: number;
   finalProbabilityPercent?: number;
 
@@ -194,20 +174,63 @@ type FusionStoredResult = {
   validationStatus?: string;
 };
 
+type CombinedStoredResult = NihFields & {
+  patient?: Record<string, unknown>;
+  clinical?: unknown;
+
+  clinicalDistribution?: {
+    low?: number;
+    moderate?: number;
+    high?: number;
+  };
+
+  imaging?: ImagingStoredResult;
+  fusion?: FusionStoredResult;
+};
+
+// ============================================================
+// NIH NORMALIZATION
+// ============================================================
+
+function normalizeNihFields<T extends NihFields>(
+  input: T
+): T {
+  return {
+    ...input,
+
+    nihFindings:
+      input.nihFindings ??
+      input.nih_findings ??
+      null,
+
+    nihFindingsNote:
+      input.nihFindingsNote ??
+      input.nih_findings_note ??
+      null,
+
+    nihModelLoaded:
+      input.nihModelLoaded ??
+      input.nih_model_loaded ??
+      false,
+  };
+}
+
+function isValidNihFindings(
+  findings: NihFindings | null | undefined
+): findings is NihFindings {
+  return (
+    !!findings &&
+    Object.keys(findings).length > 0 &&
+    Object.values(findings).every(
+      (score) =>
+        typeof score === "number" &&
+        Number.isFinite(score)
+    )
+  );
+}
+
 // ============================================================
 // INDEXEDDB GRAD-CAM STORAGE
-// ============================================================
-//
-// IMPORTANT:
-// ImagingForm and ResultsContent MUST use the same:
-// DB name
-// DB version
-// object store
-// key
-//
-// Grad-CAM is generated by the imaging model and stored here.
-// Both standalone Chest X-Ray and Combined use this same
-// imaging-model Grad-CAM.
 // ============================================================
 
 const GRADCAM_DB_NAME = "conan-storage";
@@ -228,7 +251,6 @@ function openGradCamDatabase(): Promise<IDBDatabase> {
       reject(
         new Error("IndexedDB is not available.")
       );
-
       return;
     }
 
@@ -311,14 +333,12 @@ function getStoredGradCam(): Promise<string | null> {
       request.onsuccess = () => {
         const value = request.result;
 
-        if (
+        resolve(
           typeof value === "string" &&
-          value.length > 0
-        ) {
-          resolve(value);
-        } else {
-          resolve(null);
-        }
+            value.length > 0
+            ? value
+            : null
+        );
       };
 
       request.onerror = () => {
@@ -331,30 +351,21 @@ function getStoredGradCam(): Promise<string | null> {
       };
 
       transaction.oncomplete = () => {
-        if (db) {
-          db.close();
-          db = null;
-        }
+        db?.close();
+        db = null;
       };
 
       transaction.onerror = () => {
-        if (db) {
-          db.close();
-          db = null;
-        }
+        db?.close();
+        db = null;
       };
 
       transaction.onabort = () => {
-        if (db) {
-          db.close();
-          db = null;
-        }
+        db?.close();
+        db = null;
       };
     } catch (error) {
-      if (db) {
-        db.close();
-      }
-
+      db?.close();
       reject(error);
     }
   });
@@ -376,8 +387,7 @@ const riskConfig: Record<
   }
 > = {
   low: {
-    gradient:
-      "from-green-500 to-emerald-600",
+    gradient: "from-green-500 to-emerald-600",
     bg: "bg-green-50",
     border: "border-green-200",
     text: "text-green-700",
@@ -386,8 +396,7 @@ const riskConfig: Record<
   },
 
   moderate: {
-    gradient:
-      "from-amber-500 to-orange-500",
+    gradient: "from-amber-500 to-orange-500",
     bg: "bg-amber-50",
     border: "border-amber-200",
     text: "text-amber-700",
@@ -396,8 +405,7 @@ const riskConfig: Record<
   },
 
   high: {
-    gradient:
-      "from-red-500 to-rose-600",
+    gradient: "from-red-500 to-rose-600",
     bg: "bg-red-50",
     border: "border-red-200",
     text: "text-red-700",
@@ -414,14 +422,9 @@ const impactColors: Record<
   "low" | "medium" | "high",
   string
 > = {
-  high:
-    "bg-red-100 text-red-700 border-red-200",
-
-  medium:
-    "bg-amber-100 text-amber-700 border-amber-200",
-
-  low:
-    "bg-slate-100 text-slate-600 border-slate-200",
+  high: "bg-red-100 text-red-700 border-red-200",
+  medium: "bg-amber-100 text-amber-700 border-amber-200",
+  low: "bg-slate-100 text-slate-600 border-slate-200",
 };
 
 // ============================================================
@@ -549,20 +552,14 @@ function factorInterpretation(
   impact: "low" | "medium" | "high"
 ): string {
   if (impact === "high") {
-    return (
-      "Patient's reported level was elevated on the CONAN input scale."
-    );
+    return "Patient's reported level was elevated on the CONAN input scale.";
   }
 
   if (impact === "medium") {
-    return (
-      "Patient's reported level was in an intermediate range on the CONAN input scale."
-    );
+    return "Patient's reported level was in an intermediate range on the CONAN input scale.";
   }
 
-  return (
-    "Patient's reported level was in a lower range on the CONAN input scale."
-  );
+  return "Patient's reported level was in a lower range on the CONAN input scale.";
 }
 
 // ============================================================
@@ -571,34 +568,25 @@ function factorInterpretation(
 
 function getRiskGuidance(
   risk: RiskLevel,
-  type:
-    | "clinical"
-    | "imaging"
-    | "combined"
+  type: "clinical" | "imaging" | "combined"
 ) {
   if (risk === "low") {
     return {
       primary:
         type === "clinical"
-          ? "Patient's clinical assessment falls within the low-risk category. Continue appropriate routine healthcare and discuss persistent or concerning symptoms with a healthcare professional."
+          ? "The patient's clinical assessment falls within the low-risk category. Continue appropriate routine healthcare and discuss persistent or concerning symptoms with a healthcare professional."
           : type === "imaging"
-            ? "Patient's imaging assessment falls within the low-risk category. This result does not completely rule out disease, so seek professional evaluation if symptoms or other concerns are present."
-            : "Patient's combined assessment falls within the low-risk category. Continue appropriate health monitoring and seek professional evaluation if concerning symptoms or other issues arise.",
+            ? "The patient's imaging assessment falls within the low-risk category. This result does not completely rule out disease, so seek professional evaluation if symptoms or other concerns are present."
+            : "The patient's combined assessment falls within the low-risk category. Continue appropriate health monitoring and seek professional evaluation if concerning symptoms or other issues arise.",
 
       steps: [
-        "Continue routine clinical monitoring and preventive care based on the patient’s overall health status and risk profile.",
-
-        "Review the patient’s relevant clinical history, symptoms, and risk factors during routine follow-up and reassess when there are meaningful changes in the patient’s condition.",
-
-        "Monitor for persistent, worsening, or newly concerning respiratory symptoms and determine whether further clinical evaluation is warranted based on the patient’s presentation.",
-
-        "Continue addressing modifiable risk factors, including tobacco smoke exposure, passive smoking, and relevant environmental or occupational exposures, when applicable.",
-
-        "Reassess the patient’s lung cancer risk when significant changes in symptoms, medical history, lifestyle factors, or other relevant risk factors occur.",
-
-        "Consider the CONAN risk estimate as additional information during routine clinical assessment and integrate it with the patient’s complete clinical information and professional medical judgment.",
-
-        "No immediate escalation should be inferred from the low-risk classification alone; determine appropriate follow-up based on the patient’s overall clinical and radiographic context."
+        "Continue routine clinical monitoring and preventive care based on the patient's overall health status and risk profile.",
+        "Review the patient's relevant clinical history, symptoms, and risk factors during routine follow-up.",
+        "Monitor for persistent, worsening, or newly concerning respiratory symptoms.",
+        "Address modifiable risk factors, including tobacco smoke exposure and relevant environmental or occupational exposures.",
+        "Reassess risk when significant changes occur in symptoms, medical history, lifestyle, or other relevant risk factors.",
+        "Consider the CONAN risk estimate as additional information during routine clinical assessment.",
+        "Determine follow-up based on the patient's overall clinical and radiographic context.",
       ],
     };
   }
@@ -607,25 +595,19 @@ function getRiskGuidance(
     return {
       primary:
         type === "clinical"
-          ? "Patient's clinical assessment falls within the moderate-risk category. Arrange a clinical consultation to review your reported symptoms, health history, and risk factors."
+          ? "The patient's clinical assessment falls within the moderate-risk category. Arrange a clinical consultation to review the patient's symptoms, health history, and risk factors."
           : type === "imaging"
-            ? "Patient's imaging assessment falls within the moderate-risk category. Discuss the original chest X-ray and this screening result with a qualified healthcare professional or radiologist."
-            : "Patient's combined assessment falls within the moderate-risk category. Arrange a clinical review of the combined findings so they can be interpreted in context.",
+            ? "The patient's imaging assessment falls within the moderate-risk category. Discuss the original chest X-ray and this screening result with a qualified healthcare professional or radiologist."
+            : "The patient's combined assessment falls within the moderate-risk category. Arrange clinical review of the combined findings so they can be interpreted in context.",
 
       steps: [
-         "Review the patient’s relevant clinical information, including medical history, symptoms, risk factors, and other available clinical findings.",
-
-        "Review the original chest X-ray and consider the radiographic findings alongside the CONAN imaging-based risk estimate, when applicable.",
-
-        "Assess whether the patient’s current symptoms, risk factors, and clinical or radiographic findings warrant closer monitoring or further clinical evaluation.",
-
-        "Consider additional imaging, diagnostic testing, or specialist evaluation when clinically indicated based on the patient’s complete clinical and radiographic picture.",
-
-        "Address relevant modifiable risk factors, including tobacco smoke exposure and occupational or environmental exposures, as appropriate to the patient’s clinical assessment.",
-
-        "Determine an appropriate follow-up plan based on the patient’s overall risk profile, clinical findings, and professional medical judgment.",
-
-        "Use the CONAN moderate-risk estimate as additional decision-support information and do not interpret the risk classification as a definitive diagnosis or as the sole basis for clinical decisions."
+        "Review the patient's medical history, symptoms, risk factors, and available clinical findings.",
+        "Review the original chest X-ray alongside the CONAN imaging-based risk estimate when applicable.",
+        "Assess whether the findings warrant closer monitoring or further clinical evaluation.",
+        "Consider additional imaging, diagnostic testing, or specialist evaluation when clinically indicated.",
+        "Address relevant tobacco smoke, occupational, and environmental exposures.",
+        "Determine follow-up based on the patient's overall risk profile and clinical findings.",
+        "Do not interpret the CONAN risk classification as a definitive diagnosis or use it as the sole basis for clinical decisions.",
       ],
     };
   }
@@ -633,27 +615,20 @@ function getRiskGuidance(
   return {
     primary:
       type === "clinical"
-        ? "Patient's clinical assessment falls within the high-risk category. Arrange timely consultation with a qualified healthcare professional for further assessment."
+        ? "The patient's clinical assessment falls within the high-risk category. Arrange timely consultation with a qualified healthcare professional for further assessment."
         : type === "imaging"
-          ? "Patient's imaging assessment falls within the high-risk category. Arrange timely professional review of the original chest X-ray and discuss whether additional evaluation is appropriate."
-          : "Patient's combined assessment falls within the high-risk category. Arrange timely clinical and radiologic review of the combined findings.",
+          ? "The patient's imaging assessment falls within the high-risk category. Arrange timely professional review of the original chest X-ray and discuss whether additional evaluation is appropriate."
+          : "The patient's combined assessment falls within the high-risk category. Arrange timely clinical and radiologic review of the combined findings.",
 
     steps: [
-       "Conduct a timely clinical review of the patient’s relevant medical history, symptoms, risk factors, and available clinical findings.",
-
-        "Review the original chest X-ray and correlate the radiographic findings with the CONAN imaging-based risk estimate, when imaging is part of the assessment.",
-
-        "Assess whether the patient’s clinical presentation and radiographic findings warrant additional diagnostic evaluation or closer clinical follow-up.",
-
-        "Consider additional imaging, such as diagnostic chest CT, when clinically indicated based on the patient’s presentation and initial findings.",
-
-        "Determine the appropriate diagnostic procedures or specialist referral based on the complete clinical and radiographic picture and established clinical practice.",
-
-        "Evaluate relevant modifiable risk factors, including tobacco smoke exposure and occupational or environmental exposures, and consider appropriate risk-reduction interventions when applicable.",
-
-        "Use the CONAN high-risk estimate as additional decision-support information and integrate it with the patient’s complete clinical information, imaging findings, and professional medical judgment.",
-
-        "Do not interpret the high-risk classification as a definitive diagnosis or use the CONAN output as the sole basis for diagnostic or treatment decisions."
+      "Conduct a timely clinical review of the patient's medical history, symptoms, risk factors, and available clinical findings.",
+      "Review the original chest X-ray and correlate the radiographic findings with the CONAN imaging-based risk estimate.",
+      "Assess whether the clinical presentation and radiographic findings warrant additional evaluation.",
+      "Consider additional imaging, such as diagnostic chest CT, when clinically indicated.",
+      "Determine diagnostic procedures or specialist referral based on the complete clinical and radiographic picture.",
+      "Evaluate modifiable tobacco smoke, occupational, and environmental exposures.",
+      "Integrate the CONAN output with the patient's complete clinical information and professional medical judgment.",
+      "Do not interpret the high-risk classification as a definitive diagnosis or as the sole basis for diagnostic or treatment decisions.",
     ],
   };
 }
@@ -665,54 +640,26 @@ function getRiskGuidance(
 export default function ResultsContent() {
   const router = useRouter();
 
-  const [
-    result,
-    setResult,
-  ] = useState<ExtendedPredictionResult | null>(
-    null
-  );
+  const [result, setResult] =
+    useState<ExtendedPredictionResult | null>(null);
 
-  const [
-    clinicalStored,
-    setClinicalStored,
-  ] = useState<ClinicalStoredResult | null>(
-    null
-  );
+  const [clinicalStored, setClinicalStored] =
+    useState<ClinicalStoredResult | null>(null);
 
-  const [
-    imagingStored,
-    setImagingStored,
-  ] = useState<ImagingStoredResult | null>(
-    null
-  );
+  const [imagingStored, setImagingStored] =
+    useState<ImagingStoredResult | null>(null);
 
-  const [
-    fusionStored,
-    setFusionStored,
-  ] = useState<FusionStoredResult | null>(
-    null
-  );
+  const [fusionStored, setFusionStored] =
+    useState<FusionStoredResult | null>(null);
 
-  const [
-    combinedStored,
-    setCombinedStored,
-  ] = useState<CombinedStoredResult | null>(
-    null
-  );
+  const [combinedStored, setCombinedStored] =
+    useState<CombinedStoredResult | null>(null);
 
-  // ==========================================================
-  // GRAD-CAM
-  // ==========================================================
+  const [gradCamHeatmap, setGradCamHeatmap] =
+    useState<string | null>(null);
 
-  const [
-    gradCamHeatmap,
-    setGradCamHeatmap,
-  ] = useState<string | null>(null);
-
-  const [
-    gradCamLoading,
-    setGradCamLoading,
-  ] = useState(true);
+  const [gradCamLoading, setGradCamLoading] =
+    useState(true);
 
   // ==========================================================
   // LOAD ALL RESULT DATA
@@ -723,30 +670,22 @@ export default function ResultsContent() {
 
     const loadResults = async () => {
       try {
-        // ----------------------------------------------------
         // MAIN RESULT
-        // ----------------------------------------------------
-
         const storedResult =
-          sessionStorage.getItem(
-            "conan_result"
-          );
+          sessionStorage.getItem("conan_result");
 
-        let parsedResult:
-          | ExtendedPredictionResult
-          | null = null;
+        let parsedResult: ExtendedPredictionResult | null =
+          null;
 
         if (storedResult) {
-          parsedResult =
-            JSON.parse(
-              storedResult
-            ) as ExtendedPredictionResult;
+          parsedResult = normalizeNihFields(
+            JSON.parse(storedResult) as ExtendedPredictionResult
+          );
 
           if (parsedResult.timestamp) {
-            parsedResult.timestamp =
-              new Date(
-                parsedResult.timestamp
-              );
+            parsedResult.timestamp = new Date(
+              parsedResult.timestamp
+            );
           }
 
           if (mounted) {
@@ -754,173 +693,103 @@ export default function ResultsContent() {
           }
         }
 
-        // ----------------------------------------------------
-        // CLINICAL
-        // ----------------------------------------------------
-
-        const clinical =
-          sessionStorage.getItem(
-            "conan_clinical_result"
-          );
-
-        let parsedClinical:
-          | ClinicalStoredResult
-          | null = null;
+        // CLINICAL RESULT
+        const clinical = sessionStorage.getItem(
+          "conan_clinical_result"
+        );
 
         if (clinical) {
-          parsedClinical =
-            JSON.parse(
-              clinical
-            ) as ClinicalStoredResult;
+          const parsedClinical =
+            JSON.parse(clinical) as ClinicalStoredResult;
 
           if (mounted) {
-            setClinicalStored(
-              parsedClinical
-            );
+            setClinicalStored(parsedClinical);
           }
         }
 
-        // ----------------------------------------------------
-        // IMAGING
-        // ----------------------------------------------------
+        // STANDALONE IMAGING RESULT
+        const imaging = sessionStorage.getItem(
+          "conan_imaging_result"
+        );
 
-        const imaging =
-          sessionStorage.getItem(
-            "conan_imaging_result"
-          );
-
-        let parsedImaging:
-          | ImagingStoredResult
-          | null = null;
-
-        if (imaging) {
-          parsedImaging =
-            JSON.parse(
-              imaging
-            ) as ImagingStoredResult;
-
-          if (mounted) {
-            setImagingStored(
-              parsedImaging
-            );
-          }
-        }
-
-        // ----------------------------------------------------
-        // FUSION
-        // ----------------------------------------------------
-
-        const fusion =
-          sessionStorage.getItem(
-            "conan_fusion_result"
-          );
-
-        let parsedFusion:
-          | FusionStoredResult
-          | null = null;
-
-        if (fusion) {
-          parsedFusion =
-            JSON.parse(
-              fusion
-            ) as FusionStoredResult;
-
-          if (mounted) {
-            setFusionStored(
-              parsedFusion
-            );
-          }
-        }
-
-        // ----------------------------------------------------
-        // COMBINED
-        // ----------------------------------------------------
-
-        const combined =
-          sessionStorage.getItem(
-            "conan_combined_result"
-          );
-
-        let parsedCombined:
-          | CombinedStoredResult
-          | null = null;
-
-        if (combined) {
-          parsedCombined =
-            JSON.parse(
-              combined
-            ) as CombinedStoredResult;
-
-          if (mounted) {
-            setCombinedStored(
-              parsedCombined
-            );
-          }
-        }
-
-        // ----------------------------------------------------
-        // GRAD-CAM FALLBACK
-        // ----------------------------------------------------
-        //
-        // Supports:
-        //
-        // 1. Standalone Chest X-Ray
-        // 2. Combined Assessment
-        // 3. Older results saved in sessionStorage
-        //
-        // ----------------------------------------------------
-
-        const fallbackHeatmap =
-          parsedImaging
-            ?.explainability
-            ?.heatmap ??
-          parsedCombined
-            ?.imaging
-            ?.explainability
-            ?.heatmap ??
-          parsedResult
-            ?.explainability
-            ?.heatmap ??
+        let parsedImaging: ImagingStoredResult | null =
           null;
 
-        if (
-          mounted &&
-          fallbackHeatmap
-        ) {
-          setGradCamHeatmap(
-            fallbackHeatmap
+        if (imaging) {
+          const rawImaging = JSON.parse(
+            imaging
+          ) as ImagingStoredResult;
+
+          parsedImaging =
+            normalizeNihFields(rawImaging);
+
+          console.log(
+            "[CONAN DEBUG] Saved imaging keys:",
+            Object.keys(rawImaging)
           );
+
+          console.log(
+            "[CONAN DEBUG] NIH fields in saved imaging:",
+            {
+              nihFindings: parsedImaging.nihFindings,
+              nihFindingsNote:
+                parsedImaging.nihFindingsNote,
+              nihModelLoaded:
+                parsedImaging.nihModelLoaded,
+            }
+          );
+
+          if (mounted) {
+            setImagingStored(parsedImaging);
+          }
         }
 
-        // ----------------------------------------------------
-        // GRAD-CAM FROM INDEXEDDB
-        // ----------------------------------------------------
-        //
-        // IMPORTANT:
-        //
-        // The SAME imaging Grad-CAM is used by:
-        //
-        // Chest X-Ray Model
-        // AND
-        // Combined Model
-        //
-        // The Combined model does NOT need its own Grad-CAM.
-        // It uses the Grad-CAM generated by the Chest X-Ray
-        // imaging model.
-        //
-        // ----------------------------------------------------
+        // FUSION RESULT
+        const fusion = sessionStorage.getItem(
+          "conan_fusion_result"
+        );
 
+        if (fusion) {
+          const parsedFusion =
+            JSON.parse(fusion) as FusionStoredResult;
+
+          if (mounted) {
+            setFusionStored(parsedFusion);
+          }
+        }
+
+        // COMBINED RESULT
+        const combined = sessionStorage.getItem(
+          "conan_combined_result"
+        );
+
+        let parsedCombined: CombinedStoredResult | null =
+          null;
+
+        if (combined) {
+          const rawCombined = JSON.parse(
+            combined
+          ) as CombinedStoredResult;
+
+          parsedCombined = {
+            ...normalizeNihFields(rawCombined),
+            imaging: rawCombined.imaging
+              ? normalizeNihFields(rawCombined.imaging)
+              : undefined,
+          };
+
+          if (mounted) {
+            setCombinedStored(parsedCombined);
+          }
+        }
+
+        // GRAD-CAM FROM INDEXEDDB
         try {
           const storedHeatmap =
             await getStoredGradCam();
 
-          if (
-            mounted &&
-            storedHeatmap
-          ) {
-            setGradCamHeatmap(
-              storedHeatmap
-            );
+          if (mounted && storedHeatmap) {
+            setGradCamHeatmap(storedHeatmap);
           }
         } catch (gradCamError) {
           console.warn(
@@ -982,59 +851,38 @@ export default function ResultsContent() {
   }
 
   // ============================================================
-  // RESULT TYPE
+  // RESULT TYPE AND DISPLAY DATA
   // ============================================================
 
-  const isClinical =
-    result.type === "symptoms";
+  const isClinical = result.type === "symptoms";
+  const isImaging = result.type === "imaging";
+  const isCombined = result.type === "combined";
 
-  const isImaging =
-    result.type === "imaging";
+  const typeLabel = isClinical
+    ? "Clinical Risk Assessment"
+    : isImaging
+      ? "Chest X-Ray Imaging Analysis"
+      : "Combined Multimodal Assessment";
 
-  const isCombined =
-    result.type === "combined";
+  const cfg = riskConfig[result.riskLevel];
 
-  const typeLabel =
+  const guidance = getRiskGuidance(
+    result.riskLevel,
     isClinical
-      ? "Clinical Risk Assessment"
+      ? "clinical"
       : isImaging
-        ? "Chest X-Ray Imaging Analysis"
-        : "Combined Multimodal Assessment";
-
-  const cfg =
-    riskConfig[result.riskLevel];
-
-  const guidance =
-    getRiskGuidance(
-      result.riskLevel,
-      isClinical
-        ? "clinical"
-        : isImaging
-          ? "imaging"
-          : "combined"
-    );
-
-  // ============================================================
-  // CLINICAL DATA
-  // ============================================================
+        ? "imaging"
+        : "combined"
+  );
 
   const clinicalPatient =
     result.clinicalInput ??
     clinicalStored?.patient ??
     null;
 
-  // ============================================================
-  // COMBINED IMAGING SOURCE
-  // ============================================================
-
-  const combinedImaging =
-    isCombined
-      ? combinedStored?.imaging
-      : undefined;
-
-  // ============================================================
-  // IMAGING PROBABILITY
-  // ============================================================
+  const combinedImaging = isCombined
+    ? combinedStored?.imaging
+    : undefined;
 
   const imagingProbability =
     combinedImaging?.probability ??
@@ -1042,70 +890,57 @@ export default function ResultsContent() {
     imagingStored?.probability ??
     fusionStored?.imagingProbability;
 
-  // ============================================================
-  // IMAGING RISK
-  // ============================================================
-
   const imagingRiskLevel =
     combinedImaging?.riskLevel ??
     result.imagingRiskLevel ??
     imagingStored?.riskLevel ??
     fusionStored?.imagingRiskLevel;
 
-  // ============================================================
-  // MODEL FINDING
-  // ============================================================
-
   const imagingFinding =
     combinedImaging?.modelFinding ??
     result.modelFinding ??
     imagingStored?.modelFinding;
-
-  // ============================================================
-  // EXPLAINABILITY METADATA
-  // ============================================================
 
   const explainability =
     combinedImaging?.explainability ??
     result.explainability ??
     imagingStored?.explainability;
 
-  // ============================================================
-  // GRAD-CAM DISPLAY SOURCE
-  // ============================================================
-  //
-  // PRIMARY:
-  // IndexedDB
-  //
-  // FALLBACK:
-  // sessionStorage / result
-  //
-  // BOTH Chest X-Ray AND Combined use this.
-  //
-  // ============================================================
-
   const displayHeatmap =
     gradCamHeatmap ??
     explainability?.heatmap ??
     null;
 
-  // ============================================================
-  // CLINICAL FACTORS
-  // ============================================================
+  // Prefer standalone imaging findings, then combined imaging,
+  // then the main stored result.
+  const nihFindings =
+    (isValidNihFindings(imagingStored?.nihFindings)
+      ? imagingStored.nihFindings
+      : null) ??
+    (isValidNihFindings(combinedImaging?.nihFindings)
+      ? combinedImaging.nihFindings
+      : null) ??
+    (isValidNihFindings(result.nihFindings)
+      ? result.nihFindings
+      : null);
+
+  const nihFindingsNote =
+    imagingStored?.nihFindingsNote ??
+    combinedImaging?.nihFindingsNote ??
+    result.nihFindingsNote ??
+    null;
+
+  const nihModelLoaded =
+    imagingStored?.nihModelLoaded ??
+    combinedImaging?.nihModelLoaded ??
+    result.nihModelLoaded ??
+    false;
 
   const presentFactors =
-    result.factors.filter(
-      (factor) => factor.present
-    );
+    result.factors.filter((factor) => factor.present);
 
   const absentFactors =
-    result.factors.filter(
-      (factor) => !factor.present
-    );
-
-  // ============================================================
-  // TIMESTAMP
-  // ============================================================
+    result.factors.filter((factor) => !factor.present);
 
   const timestamp =
     result.timestamp instanceof Date
@@ -1119,10 +954,7 @@ export default function ResultsContent() {
   return (
     <div className="space-y-6 animate-fadeIn">
 
-      {/* ======================================================
-          NAVIGATION
-          ====================================================== */}
-
+      {/* NAVIGATION */}
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -1133,9 +965,7 @@ export default function ResultsContent() {
           Back
         </button>
 
-        <span className="text-slate-300">
-          |
-        </span>
+        <span className="text-slate-300">|</span>
 
         <span className="text-sm text-slate-500">
           {typeLabel}
@@ -1147,10 +977,7 @@ export default function ResultsContent() {
         </span>
       </div>
 
-      {/* ======================================================
-          RESULT HERO
-          ====================================================== */}
-
+      {/* RESULT HERO */}
       <div
         className={cn(
           "relative overflow-hidden rounded-2xl bg-gradient-to-br text-white p-6",
@@ -1201,10 +1028,7 @@ export default function ResultsContent() {
                 <p className="text-white/80 text-sm mt-2">
                   Final fused probability:{" "}
                   <strong>
-                    {result.finalProbabilityPercent.toFixed(
-                      2
-                    )}
-                    %
+                    {result.finalProbabilityPercent.toFixed(2)}%
                   </strong>
                 </p>
               )}
@@ -1226,32 +1050,25 @@ export default function ResultsContent() {
         </div>
       </div>
 
-      {/* ======================================================
-          DISCLAIMER
-          ====================================================== */}
-
+      {/* DISCLAIMER */}
       <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
         <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
 
         <p className="text-xs text-amber-800 leading-relaxed">
           <strong>Medical Disclaimer:</strong>{" "}
-          CONAN provides screening and risk assessment  {" "}
+          CONAN provides screening and risk assessment{" "}
           <strong>
             support for healthcare professionals.
           </strong>{" "}
-          Results are NOT a medical diagnosis and should be 
-          interpreted alongside relevant clinical information 
+          Results are NOT a medical diagnosis and should be
+          interpreted alongside relevant clinical information
           and professional medical judgment.
         </p>
       </div>
 
-      {/* ======================================================
-          CLINICAL BREAKDOWN
-          ====================================================== */}
-
+      {/* CLINICAL BREAKDOWN */}
       {(isClinical || isCombined) && (
         <div className="bg-white border border-slate-200 rounded-2xl p-5">
-
           <div className="flex items-center gap-2 mb-4">
             <Stethoscope className="w-5 h-5 text-blue-600" />
 
@@ -1261,8 +1078,7 @@ export default function ResultsContent() {
               </h2>
 
               <p className="text-xs text-slate-500 mt-0.5">
-                Clinical factors identified from the
-                information you provided
+                Clinical factors identified from the information provided
               </p>
             </div>
           </div>
@@ -1270,17 +1086,11 @@ export default function ResultsContent() {
           {presentFactors.length > 0 ? (
             <div className="space-y-3">
               {presentFactors.map((factor) => {
-                const info =
-                  clinicalFieldInfo[
-                    factor.name
-                  ];
+                const info = clinicalFieldInfo[factor.name];
 
                 const rawValue =
-                  clinicalPatient &&
-                  info
-                    ? clinicalPatient[
-                        info.feature
-                      ]
+                  clinicalPatient && info
+                    ? clinicalPatient[info.feature]
                     : undefined;
 
                 const numericValue =
@@ -1291,9 +1101,7 @@ export default function ResultsContent() {
                       : NaN;
 
                 const hasValue =
-                  Number.isFinite(
-                    numericValue
-                  );
+                  Number.isFinite(numericValue);
 
                 return (
                   <div
@@ -1307,33 +1115,26 @@ export default function ResultsContent() {
                         </p>
 
                         <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                          {factorInterpretation(
-                            factor.impact
-                          )}
+                          {factorInterpretation(factor.impact)}
                         </p>
 
-                        {hasValue &&
-                          info && (
-                            <p className="text-xs text-slate-500 mt-1">
-                              Reported level:{" "}
-                              <strong className="text-slate-700">
-                                {numericValue}/
-                                {info.max}
-                              </strong>
-                            </p>
-                          )}
+                        {hasValue && info && (
+                          <p className="text-xs text-slate-500 mt-1">
+                            Reported level:{" "}
+                            <strong className="text-slate-700">
+                              {numericValue}/{info.max}
+                            </strong>
+                          </p>
+                        )}
                       </div>
 
                       <span
                         className={cn(
                           "inline-flex flex-shrink-0 items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border",
-                          impactColors[
-                            factor.impact
-                          ]
+                          impactColors[factor.impact]
                         )}
                       >
                         <span className="w-1.5 h-1.5 rounded-full bg-current" />
-
                         {factor.impact === "high"
                           ? "Elevated"
                           : factor.impact === "medium"
@@ -1348,8 +1149,7 @@ export default function ResultsContent() {
           ) : (
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
               <p className="text-sm text-slate-600">
-                No specific clinical factors were
-                flagged by the current breakdown.
+                No specific clinical factors were flagged by the current breakdown.
               </p>
             </div>
           )}
@@ -1367,7 +1167,6 @@ export default function ResultsContent() {
                     className="inline-flex items-center gap-1.5 text-xs text-slate-400 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-full"
                   >
                     <CheckCircle className="w-3 h-3 text-green-500" />
-
                     {factor.name}
                   </span>
                 ))}
@@ -1377,13 +1176,9 @@ export default function ResultsContent() {
         </div>
       )}
 
-      {/* ======================================================
-          IMAGING BREAKDOWN
-          ====================================================== */}
-
+      {/* IMAGING BREAKDOWN */}
       {(isImaging || isCombined) && (
         <div className="bg-white border border-slate-200 rounded-2xl p-5">
-
           <div className="flex items-center gap-2 mb-4">
             <ImageIcon className="w-5 h-5 text-purple-600" />
 
@@ -1393,18 +1188,13 @@ export default function ResultsContent() {
               </h2>
 
               <p className="text-xs text-slate-500 mt-0.5">
-                The same Model 2 imaging result used by
-                CONAN, including its model explanation
+                Imaging risk estimate, model explanation, and NIH chest X-ray findings
               </p>
             </div>
           </div>
 
-          {/* ==================================================
-              IMAGING SCORE + RISK
-              ================================================== */}
-
+          {/* IMAGING SCORE + RISK */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
             <div
               className={cn(
                 "rounded-xl border p-5",
@@ -1439,29 +1229,21 @@ export default function ResultsContent() {
               </p>
             </div>
 
-            {typeof imagingProbability ===
-              "number" && (
+            {typeof imagingProbability === "number" && (
               <div className="rounded-xl border border-purple-200 bg-purple-50 p-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-purple-700">
                   Imaging Model Score
                 </p>
 
                 <p className="text-2xl font-bold mt-2 text-purple-700">
-                  {(
-                    imagingProbability * 100
-                  ).toFixed(2)}
-                  %
+                  {(imagingProbability * 100).toFixed(2)}%
                 </p>
               </div>
             )}
           </div>
 
-          {/* ==================================================
-              MODEL FINDING
-              ================================================== */}
-
+          {/* MODEL FINDING */}
           <div className="mt-4 rounded-xl border border-purple-200 bg-purple-50 p-5">
-
             <div className="flex items-center gap-2 mb-3">
               <ScanLine className="w-5 h-5 text-purple-700" />
 
@@ -1479,7 +1261,6 @@ export default function ResultsContent() {
             {imagingFinding ? (
               <>
                 <div className="rounded-xl bg-white border border-slate-200 p-4">
-
                   <p className="text-sm font-bold text-slate-800">
                     {imagingFinding.label ||
                       "Model-highlighted visual region"}
@@ -1489,41 +1270,30 @@ export default function ResultsContent() {
                     <p className="text-xs text-purple-700 mt-2">
                       Attention region:{" "}
                       <strong>
-                        {
-                          imagingFinding.attention_region
-                        }
+                        {imagingFinding.attention_region}
                       </strong>
                     </p>
                   )}
 
-                  {typeof imagingFinding.confidence ===
-                    "number" && (
+                  {typeof imagingFinding.confidence === "number" && (
                     <p className="text-xs text-slate-500 mt-1">
                       Imaging model score:{" "}
                       <strong className="text-slate-700">
-                        {(
-                          imagingFinding.confidence *
-                          100
-                        ).toFixed(2)}
-                        %
+                        {(imagingFinding.confidence * 100).toFixed(2)}%
                       </strong>
                     </p>
                   )}
 
                   {imagingFinding.description && (
                     <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                      {
-                        imagingFinding.description
-                      }
+                      {imagingFinding.description}
                     </p>
                   )}
                 </div>
 
                 <div className="mt-3 rounded-lg border border-purple-200 bg-white px-3 py-3">
                   <p className="text-xs text-purple-800 leading-relaxed">
-                    <strong>
-                      Interpretation:
-                    </strong>{" "}
+                    <strong>Interpretation:</strong>{" "}
                     {imagingFinding.clinical_interpretation ||
                       "This is a model-attention finding and does not independently confirm a radiologic abnormality."}
                   </p>
@@ -1531,40 +1301,123 @@ export default function ResultsContent() {
               </>
             ) : (
               <p className="text-sm text-slate-500">
-                No additional model finding information
-                was returned.
+                No additional model finding information was returned.
               </p>
             )}
           </div>
 
-          {/* ==================================================
-              WHY THIS RESULT
-              ================================================== */}
+          {/* NIH CHEST X-RAY FINDINGS */}
+          <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-5">
+            <div className="flex items-center gap-2 mb-3">
+              <ScanLine className="w-5 h-5 text-sky-700" />
 
+              <div>
+                <h3 className="text-sm font-bold text-slate-800">
+                  NIH Chest X-Ray Findings
+                </h3>
+
+                <p className="text-xs text-slate-500 mt-1">
+                  Scores predicted by the 14-label chest X-ray model
+                </p>
+              </div>
+            </div>
+
+            {nihFindings ? (
+              <>
+                {nihFindingsNote && (
+                  <p className="text-xs text-slate-600 mb-3">
+                    {nihFindingsNote}
+                  </p>
+                )}
+
+                <div className="space-y-3">
+                  {Object.entries(nihFindings)
+                    .sort(([, a], [, b]) => b - a)
+                    .map(([finding, score]) => {
+                      const percentage = Math.max(
+                        0,
+                        Math.min(100, score * 100)
+                      );
+
+                      return (
+                        <div
+                          key={finding}
+                          className="rounded-lg border border-slate-200 bg-white p-3"
+                        >
+                          <div className="flex items-center justify-between gap-3 mb-2">
+                            <span className="text-sm font-medium text-slate-700">
+                              {finding.replace(/_/g, " ")}
+                            </span>
+
+                            <span className="text-sm font-bold text-sky-700">
+                              {percentage.toFixed(1)}%
+                            </span>
+                          </div>
+
+                          <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-sky-500"
+                              style={{
+                                width: `${percentage}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+
+                <p className="mt-4 text-xs text-slate-600 leading-relaxed">
+                  These percentages represent model-predicted scores for the
+                  listed findings. They do not confirm the presence or absence
+                  of a disease and should be interpreted by qualified healthcare
+                  professionals alongside the original chest X-ray and clinical
+                  information.
+                </p>
+              </>
+            ) : (
+              <div className="rounded-lg border border-sky-100 bg-white p-3">
+                <p className="text-sm text-slate-700">
+                  NIH finding scores are unavailable for this assessment.
+                </p>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Model status:{" "}
+                  <strong>
+                    {nihModelLoaded
+                      ? "Loaded, but no findings were saved"
+                      : "Not confirmed"}
+                  </strong>
+                </p>
+
+                <p className="mt-2 text-xs text-slate-600">
+                  Check the browser console for the saved imaging keys.
+                  The upload page must save the NIH predictions to
+                  sessionStorage for them to appear here.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* WHY THIS RESULT */}
           <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
             <p className="text-sm font-semibold text-slate-700 mb-2">
               Why did you receive this imaging result?
             </p>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              The CONAN imaging model analyzed the uploaded
-              chest X-ray and generated an imaging probability.
-              That probability was then classified as LOW,
-              MODERATE, or HIGH using the configured CONAN
-              imaging thresholds.
-
+              The CONAN imaging model analyzed the uploaded chest X-ray
+              and generated an imaging probability. That probability was
+              classified as LOW, MODERATE, or HIGH using the configured
+              CONAN imaging thresholds.
               {imagingFinding?.description
                 ? ` ${imagingFinding.description}`
                 : ""}
             </p>
           </div>
 
-          {/* ==================================================
-              THRESHOLDS
-              ================================================== */}
-
+          {/* THRESHOLDS */}
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-
             <div
               className={cn(
                 "rounded-xl border p-4",
@@ -1576,7 +1429,6 @@ export default function ResultsContent() {
               <p className="text-xs font-bold text-green-700">
                 LOW
               </p>
-
               <p className="text-xs text-slate-500 mt-1">
                 Below 5%
               </p>
@@ -1593,7 +1445,6 @@ export default function ResultsContent() {
               <p className="text-xs font-bold text-amber-700">
                 MODERATE
               </p>
-
               <p className="text-xs text-slate-500 mt-1">
                 5% through 65%
               </p>
@@ -1610,20 +1461,14 @@ export default function ResultsContent() {
               <p className="text-xs font-bold text-red-700">
                 HIGH
               </p>
-
               <p className="text-xs text-slate-500 mt-1">
                 Above 65%
               </p>
             </div>
-
           </div>
 
-          {/* ==================================================
-              GRAD-CAM
-              ================================================== */}
-
+          {/* GRAD-CAM */}
           <div className="mt-4 rounded-xl border border-purple-200 bg-purple-50 p-4">
-
             <div className="flex items-center gap-2 mb-3">
               <ScanLine className="w-5 h-5 text-purple-700" />
 
@@ -1633,8 +1478,7 @@ export default function ResultsContent() {
                 </p>
 
                 <p className="text-xs text-purple-600">
-                  {explainability?.method ||
-                    "Grad-CAM"}
+                  {explainability?.method || "Grad-CAM"}
                 </p>
               </div>
             </div>
@@ -1681,25 +1525,18 @@ export default function ResultsContent() {
                 </p>
 
                 <p className="text-xs text-slate-600 leading-relaxed mt-2">
-                  The imaging prediction was generated successfully,
-                  but the Grad-CAM visualization could not be retrieved
-                  from browser storage.
+                  The imaging prediction was generated, but the Grad-CAM
+                  visualization could not be retrieved from browser storage.
                 </p>
               </div>
             )}
-
           </div>
-
         </div>
       )}
 
-      {/* ======================================================
-          COMBINED FUSION
-          ====================================================== */}
-
+      {/* COMBINED FUSION */}
       {isCombined && (
         <div className="bg-white border border-slate-200 rounded-2xl p-5">
-
           <div className="flex items-center gap-2 mb-4">
             <BarChart2 className="w-5 h-5 text-teal-600" />
 
@@ -1715,31 +1552,26 @@ export default function ResultsContent() {
           </div>
 
           <div className="rounded-xl border border-teal-200 bg-teal-50 p-4">
-
             <p className="text-sm font-semibold text-teal-800 mb-2">
               How the final risk was calculated
             </p>
 
             <p className="text-xs text-teal-700 leading-relaxed">
-              The Clinical Model and the same Chest X-Ray
-              Imaging Model shown above were evaluated
-              separately. Their outputs were then combined
+              The Clinical Model and the Chest X-Ray Imaging Model were
+              evaluated separately. Their outputs were then combined
               using the CONAN late-fusion model.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-
               <div className="bg-white border border-teal-200 rounded-lg p-3 text-center">
                 <p className="text-[11px] text-slate-500">
                   Clinical Contribution
                 </p>
 
                 <p className="text-xl font-bold text-teal-700">
-                  {fusionStored?.weights?.clinical !==
-                  undefined
+                  {fusionStored?.weights?.clinical !== undefined
                     ? `${(
-                        fusionStored.weights.clinical *
-                        100
+                        fusionStored.weights.clinical * 100
                       ).toFixed(0)}%`
                     : "50%"}
                 </p>
@@ -1751,11 +1583,9 @@ export default function ResultsContent() {
                 </p>
 
                 <p className="text-xl font-bold text-teal-700">
-                  {fusionStored?.weights?.imaging !==
-                  undefined
+                  {fusionStored?.weights?.imaging !== undefined
                     ? `${(
-                        fusionStored.weights.imaging *
-                        100
+                        fusionStored.weights.imaging * 100
                       ).toFixed(0)}%`
                     : "50%"}
                 </p>
@@ -1770,25 +1600,18 @@ export default function ResultsContent() {
                   {result.riskLevel.toUpperCase()}
                 </p>
               </div>
-
             </div>
           </div>
-
         </div>
       )}
 
-      {/* ======================================================
-          ACTIONABLE INSIGHTS
-          ====================================================== */}
-
+      {/* ACTIONABLE INSIGHTS */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5">
-
         <h2 className="text-base font-bold text-slate-800 mb-4">
           Actionable Insights & Recommendations for the Patient
         </h2>
 
         <div className="space-y-4">
-
           <div
             className={cn(
               "rounded-xl border p-4",
@@ -1811,7 +1634,6 @@ export default function ResultsContent() {
           </div>
 
           <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
-
             <div className="flex items-center gap-2 mb-3">
               <Stethoscope className="w-4 h-4 text-blue-600" />
 
@@ -1821,29 +1643,25 @@ export default function ResultsContent() {
             </div>
 
             <div className="space-y-2">
-              {guidance.steps.map(
-                (step, index) => (
-                  <div
-                    key={step}
-                    className="flex items-start gap-2"
-                  >
-                    <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
-                      {index + 1}
-                    </span>
+              {guidance.steps.map((step, index) => (
+                <div
+                  key={step}
+                  className="flex items-start gap-2"
+                >
+                  <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
+                    {index + 1}
+                  </span>
 
-                    <p className="text-xs text-slate-700 leading-relaxed">
-                      {step}
-                    </p>
-                  </div>
-                )
-              )}
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    {step}
+                  </p>
+                </div>
+              ))}
             </div>
-
           </div>
 
           {result.riskLevel === "high" && (
             <div className="rounded-xl border border-red-200 bg-red-50 p-5">
-
               <div className="flex items-center gap-2 mb-3">
                 <FlaskConical className="w-4 h-4 text-red-600" />
 
@@ -1853,22 +1671,22 @@ export default function ResultsContent() {
               </div>
 
               <p className="text-xs text-red-700 leading-relaxed mb-4">
-                A high CONAN risk estimate is not a diagnosis and does not automatically 
-                indicate an invasive procedure. Determine appropriate follow-up based on 
-                the patient’s clinical and radiographic findings and professional medical judgment.
+                A high CONAN risk estimate is not a diagnosis and does
+                not automatically indicate an invasive procedure.
+                Determine appropriate follow-up based on the patient's
+                clinical and radiographic findings and professional
+                medical judgment.
               </p>
 
               {(isImaging || isCombined) && (
                 <div className="space-y-3">
-
                   <div className="bg-white border border-red-100 rounded-lg p-3">
                     <p className="text-sm font-semibold text-slate-800">
                       Professional X-ray review
                     </p>
 
                     <p className="text-xs text-slate-600 mt-1">
-                      The original chest X-ray should be
-                      professionally reviewed.
+                      The original chest X-ray should be professionally reviewed.
                     </p>
                   </div>
 
@@ -1878,20 +1696,16 @@ export default function ResultsContent() {
                     </p>
 
                     <p className="text-xs text-slate-600 mt-1">
-                      Diagnostic chest CT may be considered
-                      when clinically indicated.
+                      Diagnostic chest CT may be considered when clinically indicated.
                     </p>
                   </div>
-
                 </div>
               )}
-
             </div>
           )}
 
           {result.riskLevel === "moderate" && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-
               <div className="flex items-center gap-2 mb-2">
                 <AlertTriangle className="w-4 h-4 text-amber-700" />
 
@@ -1901,17 +1715,14 @@ export default function ResultsContent() {
               </div>
 
               <p className="text-xs text-slate-700 leading-relaxed">
-                A moderate result does not establish the
-                presence of cancer or a specific abnormality.
-                It should be interpreted together with the
-                relevant clinical and imaging information.
+                A moderate result does not establish the presence of
+                cancer or a specific abnormality. Interpret it together
+                with the relevant clinical and imaging information.
               </p>
-
             </div>
           )}
 
           <div className="rounded-xl border border-green-200 bg-green-50 p-4">
-
             <div className="flex items-center gap-2 mb-2">
               <Heart className="w-4 h-4 text-green-600" />
 
@@ -1921,25 +1732,18 @@ export default function ResultsContent() {
             </div>
 
             <ul className="text-sm text-slate-700 space-y-1">
+              <li>• Avoid tobacco smoke and secondhand smoke.</li>
               <li>
-                • Avoid tobacco smoke and secondhand smoke.
+                • Reduce exposure to occupational dust, chemicals,
+                asbestos, and other inhaled hazards.
               </li>
-
               <li>
-                • Reduce exposure to occupational dust,
-                chemicals, asbestos, and other inhaled hazards.
-              </li>
-
-              <li>
-                • Discuss persistent respiratory symptoms
-                with a healthcare professional.
+                • Discuss persistent respiratory symptoms with a healthcare professional.
               </li>
             </ul>
-
           </div>
 
           <div className="rounded-xl border border-orange-200 bg-orange-50 p-4">
-
             <div className="flex items-center gap-2 mb-2">
               <Cigarette className="w-4 h-4 text-orange-600" />
 
@@ -1949,16 +1753,13 @@ export default function ResultsContent() {
             </div>
 
             <p className="text-sm text-slate-700 leading-relaxed">
-              If the patient smokes, discuss quitting with a
-              healthcare professional. Evidence-based
-              cessation support can help the patient stop smoking
-              and reduce health risks.
+              If the patient smokes, discuss quitting with a healthcare
+              professional. Evidence-based cessation support can help
+              the patient stop smoking and reduce health risks.
             </p>
-
           </div>
 
           <div className="rounded-xl border border-purple-200 bg-purple-50 p-4">
-
             <div className="flex items-center gap-2 mb-2">
               <TrendingUp className="w-4 h-4 text-purple-600" />
 
@@ -1968,69 +1769,42 @@ export default function ResultsContent() {
             </div>
 
             <p className="text-sm text-slate-700 leading-relaxed">
-              Give professional medical advice for persistent
-              or concerning respiratory symptoms, including
-              persistent cough, coughing up blood, unexplained
-              weight loss, or worsening shortness of breath.
+              Persistent or concerning respiratory symptoms, including
+              persistent cough, coughing up blood, unexplained weight
+              loss, or worsening shortness of breath, warrant professional
+              medical evaluation.
             </p>
-
           </div>
-
         </div>
       </div>
 
-      {/* ======================================================
-          TRUSTED RESOURCES
-          ====================================================== */}
-
+      {/* TRUSTED RESOURCES */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5">
-
         <h2 className="text-base font-bold text-slate-800 mb-4">
           Trusted Resources
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-
           {[
             {
               name: "World Health Organization",
-
-              url:
-                "https://www.who.int/news-room/fact-sheets/detail/cancer",
-
-              desc:
-                "Cancer information and health guidance",
+              url: "https://www.who.int/news-room/fact-sheets/detail/cancer",
+              desc: "Cancer information and health guidance",
             },
-
             {
               name: "American Cancer Society",
-
-              url:
-                "https://www.cancer.org/cancer/types/lung-cancer.html",
-
-              desc:
-                "Lung cancer information and resources",
+              url: "https://www.cancer.org/cancer/types/lung-cancer.html",
+              desc: "Lung cancer information and resources",
             },
-
             {
               name: "National Cancer Institute",
-
-              url:
-                "https://www.cancer.gov/types/lung",
-
-              desc:
-                "Evidence-based lung cancer information",
+              url: "https://www.cancer.gov/types/lung",
+              desc: "Evidence-based lung cancer information",
             },
-
             {
-              name:
-                "Lung Cancer Research Foundation",
-
-              url:
-                "https://www.lungcancerresearchfoundation.org",
-
-              desc:
-                "Research and support resources",
+              name: "Lung Cancer Research Foundation",
+              url: "https://www.lungcancerresearchfoundation.org",
+              desc: "Research and support resources",
             },
           ].map((resource) => (
             <a
@@ -2055,16 +1829,11 @@ export default function ResultsContent() {
               </div>
             </a>
           ))}
-
         </div>
       </div>
 
-      {/* ======================================================
-          ACTIONS
-          ====================================================== */}
-
+      {/* ACTIONS */}
       <div className="flex gap-3">
-
         <Link
           href="/dashboard"
           className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition-colors"
@@ -2080,9 +1849,7 @@ export default function ResultsContent() {
           <RefreshCw className="w-4 h-4" />
           New Assessment
         </Link>
-
       </div>
-
     </div>
   );
 }
