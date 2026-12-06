@@ -48,7 +48,7 @@ const FIELD_CONFIG: FieldConfig[] = [
   },
   {
     feature: "Gender",
-    label: "Gender",
+    label: "Sex",
     description: "Select the patient's sex indicated in their birth certificate.",
     min: 1,
     max: 2,
